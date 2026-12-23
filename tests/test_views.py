@@ -56,8 +56,8 @@ def test_html_respects_its_own_security_policy(client: Client, catalog: None, pa
     assert nonce
     assert "unsafe" not in policy
     assert " style=" not in html
-    assert not re.search(r"\son[a-z]+=", html)
-    for tag in re.findall(r"<script\b[^>]*>", html):
+    assert not re.search(r"\son[a-z]+=", html, re.IGNORECASE)
+    for tag in re.findall(r"<script\b[^>]*>", html, re.IGNORECASE):
         assert "src=" in tag or "ld+json" in tag or f'nonce="{nonce[1]}"' in tag
     assert response["X-Frame-Options"] == "DENY"
 
