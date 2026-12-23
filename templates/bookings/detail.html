@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load hotel static %}
+{% block title %}Reserva {{ booking.code }} | Hotel Hondo{% endblock %}
+{% block head %}<meta name="robots" content="noindex"><meta name="referrer" content="same-origin">{% endblock %}
+{% block content %}
+<section class="ticket" data-ink="light">
+  <h1 class="press" data-press>{% if booking.is_cancelled %}Reserva cancelada{% else %}Nos vemos abajo{% endif %}</h1>
+  <div class="ticket__card">
+    <figure>{% with "vista-"|add:booking.room_type.slug as img %}{% photo img "La vista desde "|add:booking.room_type.name "(max-width: 800px) 92vw, 40vw" "eager" %}{% endwith %}</figure>
+    <div class="ticket__data">
+      <p class="ticket__code"><span>Código</span><b>{{ booking.code }}</b></p>
+      <dl>
+        <div><dt>Habitación</dt><dd>{{ booking.room_type.name }}, a {{ booking.room_type.depth_m }} metros</dd></div>
+        <div><dt>Entrada</dt><dd>{{ booking.check_in|date:"l j \d\e F \d\e Y" }}, desde las 15:00</dd></div>
+        <div><dt>Salida</dt><dd>{{ booking.check_out|date:"l j \d\e F \d\e Y" }}, hasta las 11:00</dd></div>
+        <div><dt>Huéspedes</dt><dd>{{ booking.guests }}</dd></div>
+        {% for extra in booking.extras.all %}<div><dt>{{ extra.name }}</dt><dd>{{ extra.amount|usd }}</dd></div>{% endfor %}
+        <div class="ticket__total"><dt>Total con impuestos</dt><dd>{{ booking.total|usd }}</dd></div>
+      </dl>
+      {% if booking.is_cancelled %}
+      <p>La cancelamos y no te cobramos nada. Las noches vuelven a estar libres.</p>
+      <a class="pill" href="{% url 'bookings:book' %}">Reservar otras fechas</a>
+      {% elif booking.can_be_cancelled %}
+      <p>Te enviamos estos datos a {{ booking.guest_email }}. Puedes cancelar gratis hasta el {{ booking.free_cancellation_until|date:"j \d\e F" }}.</p>
+      <form method="post" action="{% url 'bookings:cancel' booking.token %}" data-confirm="¿Cancelar la reserva {{ booking.code }}?">{% csrf_token %}<button class="link" type="submit">Cancelar reserva</button></form>
+      {% else %}
+      <p>Te enviamos estos datos a {{ booking.guest_email }}. El plazo de cancelación gratuita ya pasó: si cambian tus planes, escríbenos a reservas@hotelhondo.example.</p>
+      {% endif %}
+      {% if demo %}<p class="slate__note">Es una demostración: el hotel no existe y no se cobra nada.</p>{% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load static hotel booking %}
+{% block title %}{{ room.name }}, habitación a {{ room.depth_m }} metros | Hotel Hondo{% endblock %}
+{% block description %}{{ room.tagline }} {{ room.size_m2 }} m², desde {{ room.base_rate|usd }} la noche.{% endblock %}
+{% block og_title %}{{ room.name }}, a {{ room.depth_m }} metros{% endblock %}
+{% block og_description %}{{ room.tagline }}{% endblock %}
+{% block page %}room{% endblock %}
+{% block backdrop %}<div class="backdrop backdrop--{{ room.slug }}" aria-hidden="true"></div>{% endblock %}
+{% block content %}
+<article class="suite" data-ink="light">
+  <header class="suite__head">
+    <div class="suite__title">
+      <p class="room__depth"><b>{{ room.depth_m }}</b> metros</p>
+      <h1 class="press" data-press>{{ room.name }}</h1>
+      <p class="suite__tagline">{{ room.tagline }}</p>
+      <a class="pill" href="#reserva" data-magnetic>Reservar desde {{ room.base_rate|usd }}</a>
+    </div>
+    <figure class="suite__eye" data-porthole>{% with "vista-"|add:room.slug as img %}{% photo img "La vista desde la habitación "|add:room.name "(max-width: 800px) 92vw, 48vw" "eager" %}{% endwith %}</figure>
+  </header>
+  <div class="suite__body">
+    <p class="suite__text">{{ room.description }}</p>
+    <dl class="room__facts">
+      <div><dt>Vista</dt><dd>{{ room.view }}</dd></div>
+      <div><dt>Cama</dt><dd>{{ room.bed }}</dd></div>
+      <div><dt>Espacio</dt><dd>{{ room.size_m2 }} m², hasta {{ room.max_guests }} personas</dd></div>
+      <div><dt>Incluye</dt><dd><ul>{% for feature in room.features %}<li>{{ feature }}</li>{% endfor %}</ul></dd></div>
+    </dl>
+  </div>
+  <div class="suite__photos">
+    <figure data-drift="-6">{% with "cama-"|add:room.slug as img %}{% photo img "La cama de la habitación "|add:room.name "(max-width: 800px) 92vw, 54vw" %}{% endwith %}</figure>
+    <figure data-drift="8">{% with "mar-"|add:room.slug as img %}{% photo img "El mar frente a la habitación "|add:room.name "(max-width: 800px) 70vw, 34vw" %}{% endwith %}</figure>
+  </div>
+  <section class="book" id="reserva">
+    <h2 class="press" data-press>Reserva tus noches</h2>
+    {% booking_form room=room %}
+  </section>
+  <nav class="suite__next" aria-label="Otras profundidades">
+    {% if shallower %}<a href="{{ shallower.get_absolute_url }}"><span>Subir a {{ shallower.depth_m }} m</span><b>{{ shallower.name }}</b></a>{% else %}<a href="{% url 'hotel:home' %}"><span>Subir a 0 m</span><b>Superficie</b></a>{% endif %}
+    {% if deeper %}<a href="{{ deeper.get_absolute_url }}"><span>Bajar a {{ deeper.depth_m }} m</span><b>{{ deeper.name }}</b></a>{% endif %}
+  </nav>
+</article>
+{% endblock %}

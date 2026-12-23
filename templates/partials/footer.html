@@ -1,0 +1,12 @@
+<footer class="foot">
+  <div class="foot__grid">
+    <p class="foot__place">Hotel Hondo<br>Little Corn Island<br>Caribe Sur, Nicaragua</p>
+    <p class="foot__place">12.295° N, 82.970° O<br><span data-clock>Hora de Nicaragua</span></p>
+    <ul class="foot__links">
+      <li><a href="{% url 'bookings:lookup' %}">Mi reserva</a></li>
+      <li><a href="{% url 'hotel:privacy' %}">Privacidad</a></li>
+      <li><a href="{% url 'hotel:credits' %}">Créditos de fotos y video</a></li>
+    </ul>
+  </div>
+  {% if demo %}<p class="foot__note">Hotel Hondo es un proyecto de demostración: el hotel no existe y las reservas no se cobran.</p>{% endif %}
+</footer>

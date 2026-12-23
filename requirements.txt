@@ -1,0 +1,11 @@
+# Generado desde pyproject.toml con: uv pip compile pyproject.toml --universal -o requirements.txt
+asgiref==3.14.0
+dj-database-url==3.2.0
+django==6.1.4
+gunicorn==27.0.1
+psycopg==3.3.11
+psycopg-binary==3.3.11 ; implementation_name != 'pypy'
+redis==8.2.1
+sqlparse==0.6.1
+tzdata==2026.6 ; sys_platform == 'win32'
+whitenoise==6.12.0

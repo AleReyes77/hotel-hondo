@@ -1,0 +1,52 @@
+x-app: &app
+  build: .
+  image: hotel-hondo
+  environment: &entorno
+    SECRET_KEY: ${SECRET_KEY:?Falta SECRET_KEY en .env}
+    DATABASE_URL: postgresql://hondo:${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}@db:5432/hondo
+    ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost}
+    SITE_URL: ${SITE_URL:-http://localhost:8000}
+    SECURE_SSL_REDIRECT: ${SECURE_SSL_REDIRECT:-False}
+    TRUSTED_PROXIES: ${TRUSTED_PROXIES:-0}
+    HONDO_DEMO: ${HONDO_DEMO:-True}
+    REDIS_URL: ${REDIS_URL:-}
+    EMAIL_HOST: ${EMAIL_HOST:-localhost}
+    EMAIL_PORT: ${EMAIL_PORT:-587}
+    EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+    EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+    DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-Hotel Hondo <reservas@hotelhondo.example>}
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: hondo
+      POSTGRES_DB: hondo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+    volumes: ["datos:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hondo"]
+      interval: 5s
+      retries: 12
+    restart: unless-stopped
+
+  # Corre una vez y termina: así varias copias de `web` nunca migran a la vez.
+  preparar:
+    <<: *app
+    command: sh -c "python manage.py migrate --noinput && python manage.py createcachetable && python manage.py poblar"
+    healthcheck: { disable: true }
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    <<: *app
+    ports: ["${PORT:-8000}:8000"]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      preparar: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+volumes:
+  datos:

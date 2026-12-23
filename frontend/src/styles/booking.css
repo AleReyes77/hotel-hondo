@@ -1,0 +1,114 @@
+.book { padding: 16vh var(--gutter) 10vh; }
+.book > .press { margin-bottom: clamp(26px, 5vh, 52px); max-width: 12em; }
+.book--page { padding-top: 20vh; }
+
+/* La tablilla: los buceadores escriben sobre plástico blanco, y aquí también. */
+.slate {
+  --ink: var(--navy);
+  --line: rgb(4 38 63 / 0.2);
+  display: grid;
+  grid-template-columns: minmax(0, 0.66fr) minmax(0, 1.38fr) minmax(0, 1.08fr);
+  grid-template-areas: "depths dates details" "depths person total";
+  background: var(--foam);
+  color: var(--navy);
+  border-radius: 44px;
+  overflow: hidden;
+  max-width: 1440px;
+  margin-right: clamp(0px, 5vw, 76px);
+}
+.slate legend, .field > label, .slate__native label { font-weight: 620; }
+.slate legend { padding: 0; margin-bottom: 14px; }
+
+/* Selector de profundidad: cada franja tiene el color real del agua a esos metros. */
+.slate__depths { grid-area: depths; display: flex; flex-direction: column; background: #0e7096; }
+.slate__depths legend { float: left; width: 100%; padding: 26px 28px 18px; margin: 0; color: var(--navy); background: linear-gradient(#a7e2dd, #6fcfca); }
+.depth { position: relative; clear: both; flex: 1; display: grid; grid-template-columns: 1fr auto; align-content: center; gap: 2px 12px; min-height: 112px; padding: 18px 28px; color: #fff; cursor: pointer; transition: padding 0.5s var(--out); }
+.depth--1 { background: rgb(14 112 150); }
+.depth--2 { background: rgb(9 83 122); }
+.depth--3 { background: rgb(7 62 99); }
+.depth--4 { background: rgb(5 46 79); }
+.depth input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; margin: 0; }
+.depth__m { grid-column: 1 / -1; font-variant-numeric: tabular-nums; }
+.depth__name { font: 740 1.6rem/1 var(--display); font-stretch: 84%; transition: font-stretch 0.5s var(--out); }
+.depth__rate { align-self: end; font-size: 0.94rem; }
+.depth::after { content: ""; position: absolute; right: 28px; top: 20px; width: 22px; height: 22px; border-radius: 50%; border: 5px solid rgb(255 255 255 / 0.55); transition: border-color 0.3s, border-width 0.3s; }
+.depth:has(:checked)::after { border-color: var(--buoy); border-width: 11px; }
+.depth:has(:checked) .depth__name { font-stretch: 122%; }
+.depth:has(:focus-visible) { outline: 3px solid var(--buoy); outline-offset: -6px; }
+.slate__depths .error { background: var(--foam); padding-inline: 28px; }
+
+.slate__dates { grid-area: dates; padding: 26px clamp(20px, 2.4vw, 40px); border-bottom: 1px solid var(--line); }
+.slate__details { grid-area: details; padding: 26px 28px; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.slate__person { grid-area: person; display: grid; grid-template-columns: 1fr 1fr; gap: 16px 22px; align-content: start; padding: 26px clamp(20px, 2.4vw, 40px) 34px; }
+.slate__total { grid-area: total; display: grid; align-content: end; gap: 14px; padding: 26px 28px 32px; border-left: 1px solid var(--line); }
+.slate__native { display: flex; flex-wrap: wrap; gap: 18px; }
+.slate__native label { display: grid; gap: 6px; flex: 1; }
+.slate__native[hidden] { display: none; }
+.slate__note { font-size: 0.94rem; line-height: 1.45; color: #2f566d; }
+
+.field { display: grid; gap: 6px; align-content: start; }
+.field input, .field textarea, .slate__native input { width: 100%; min-height: 50px; padding: 11px 16px; border: 1.5px solid #6d93a3; border-radius: 14px; background: #fff; }
+.field textarea { resize: vertical; min-height: 50px; }
+.field input[aria-invalid], .field textarea[aria-invalid] { border-color: var(--coral); }
+.slate :focus-visible { outline-color: #0a6d92; outline-offset: 2px; }
+.error { color: var(--coral); font-size: 0.96rem; font-weight: 560; }
+.error:empty { display: none; }
+
+.field--stepper { grid-template-columns: 1fr auto; align-items: center; margin-bottom: 22px; }
+.stepper { display: flex; align-items: center; border: 1.5px solid #6d93a3; border-radius: 99px; background: #fff; }
+.stepper button { width: 46px; height: 46px; font-size: 1.4rem; line-height: 1; }
+.stepper button:disabled { opacity: 0.3; }
+.stepper input { width: 2.2ch; min-height: 0; padding: 0; border: 0; text-align: center; font-weight: 650; appearance: textfield; background: none; }
+.stepper input::-webkit-inner-spin-button { appearance: none; }
+
+.extra { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 0 14px; padding: 12px 0 12px 38px; border-top: 1px solid var(--line); cursor: pointer; }
+.extra input { position: absolute; left: 0; top: 14px; width: 22px; height: 22px; margin: 0; appearance: none; border-radius: 50%; border: 2px solid #4f7c90; background: #fff; transition: border-width 0.25s, border-color 0.25s; cursor: pointer; }
+.extra input:checked { border: 7px solid #0a6d92; }
+.extra__name { font-weight: 620; }
+.extra__price { font-size: 0.94rem; text-align: right; font-variant-numeric: tabular-nums; }
+.extra__text { grid-column: 1 / -1; font-size: 0.94rem; line-height: 1.4; color: #2f566d; }
+
+.calendar__head { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; text-align: center; margin-bottom: 8px; }
+.calendar__status { font-weight: 620; }
+.calendar__months { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: clamp(18px, 2.4vw, 40px); }
+.month__name { font-size: 1rem; font-weight: 620; text-align: center; margin-bottom: 8px; }
+.month__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 3px; }
+.month__week { text-align: center; font-size: 0.8rem; color: #2f566d; padding-bottom: 4px; }
+.day { display: grid; place-content: center; justify-items: center; min-height: 50px; border-radius: 14px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.day--from-1 { grid-column-start: 1; } .day--from-2 { grid-column-start: 2; } .day--from-3 { grid-column-start: 3; } .day--from-4 { grid-column-start: 4; }
+.day--from-5 { grid-column-start: 5; } .day--from-6 { grid-column-start: 6; } .day--from-7 { grid-column-start: 7; }
+.day__number { font-weight: 620; }
+.day__rate { font-size: 0.76rem; min-height: 1.15em; color: #2f566d; }
+.day[aria-disabled="true"] { cursor: default; }
+.day[aria-disabled="true"] .day__number { color: #7f9dab; font-weight: 400; text-decoration: line-through; }
+.day.is-inside { background: #bfe6e4; border-radius: 0; }
+.day.is-edge { background: var(--navy); color: #fff; border-radius: 50%; }
+.day.is-edge .day__number { color: #fff; text-decoration: none; }
+.day.is-edge .day__rate { color: #bfe6e4; }
+@media (hover: hover) { .day:not([aria-disabled="true"], .is-edge):hover { background: #cfeceb; border-radius: 50%; } }
+
+.receipt__hint { color: #2f566d; }
+.receipt__lines > div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; font-variant-numeric: tabular-nums; }
+.receipt__lines dd { white-space: nowrap; }
+.receipt__total { margin-top: 6px; border-top: 1px solid var(--line); font-weight: 700; font-size: 1.24em; }
+
+.slate--short { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; gap: 18px; max-width: 30rem; padding: 34px clamp(22px, 4vw, 40px) 38px; margin: 0; }
+
+@media (min-width: 801px) { .depth__rate { grid-column: 1 / -1; } }
+@media (min-width: 1241px) { .day { min-height: 60px; } }
+@media (max-width: 1240px) {
+  .slate { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-areas: "depths depths" "dates details" "person total"; }
+  .slate__depths { flex-direction: row; flex-wrap: wrap; }
+  .depth { flex: 1 1 22%; min-width: 150px; min-height: 104px; }
+}
+@media (max-width: 800px) {
+  .book { padding-inline: 12px; }
+  .book > .press { padding-inline: calc(var(--gutter) - 12px) 24px; }
+  .slate { grid-template-columns: minmax(0, 1fr); grid-template-areas: "depths" "dates" "details" "person" "total"; border-radius: 32px; margin: 0; }
+  .slate__details, .slate__total { border-left: 0; }
+  .slate__person { grid-template-columns: 1fr; border-bottom: 1px solid var(--line); }
+  .slate__depths { flex-direction: column; }
+  .depth { min-height: 78px; padding-block: 12px; }
+  .depth::after { top: 14px; }
+  .slate__dates { padding-inline: 12px; }
+}

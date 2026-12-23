@@ -1,0 +1,7 @@
+{% autoescape off %}Hola, {{ booking.guest_name }}:
+
+Cancelamos tu reserva {{ booking.code }}. No te cobramos nada.
+
+Cuando quieras volver a bajar: {{ site }}{% url 'bookings:book' %}
+
+Hotel Hondo{% endautoescape %}

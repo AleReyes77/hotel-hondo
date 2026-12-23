@@ -1,0 +1,71 @@
+{% load hotel %}
+<form class="slate" method="post" action="{% url 'bookings:book' %}" data-booking
+      data-calendar-url="{% url 'bookings:calendar' 'SLUG' %}" data-quote-url="{% url 'bookings:quote' %}"
+      data-today="{{ today|date:'Y-m-d' }}" data-max-nights="{{ rules.max_nights }}" data-window="{{ rules.booking_window_days }}" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="idempotency_key" value="{{ form.idempotency_key.value|default:'' }}">
+
+  <fieldset class="slate__depths">
+    <legend>Habitación</legend>
+    {% for room in rooms %}
+    <label class="depth depth--{{ forloop.counter }}">
+      <input type="radio" name="room" value="{{ room.slug }}" data-guests="{{ room.max_guests }}" data-depth-m="{{ room.depth_m }}"{% if room.slug == chosen %} checked{% endif %}>
+      <span class="depth__m">{{ room.depth_m }} m</span>
+      <span class="depth__name">{{ room.name }}</span>
+      <span class="depth__rate">desde {{ room.base_rate|usd }}</span>
+    </label>
+    {% endfor %}
+    <p class="error" data-error="room">{{ form.room.errors.0|default:'' }}</p>
+  </fieldset>
+
+  <div class="slate__dates">
+    <div class="calendar" data-calendar hidden></div>
+    <div class="slate__native" data-native-dates>
+      <label>Entrada<input type="date" name="check_in" value="{{ form.check_in.value|default:'' }}" min="{{ today|date:'Y-m-d' }}" required></label>
+      <label>Salida<input type="date" name="check_out" value="{{ form.check_out.value|default:'' }}" min="{{ today|date:'Y-m-d' }}" required></label>
+    </div>
+    <p class="error" data-error="check_in">{{ form.check_in.errors.0|default:'' }}</p>
+    <p class="error" data-error="check_out">{{ form.check_out.errors.0|default:'' }}</p>
+  </div>
+
+  <div class="slate__details">
+    <div class="field field--stepper">
+      <label for="guests">Huéspedes</label>
+      <div class="stepper">
+        <button type="button" data-step="-1" aria-label="Quitar un huésped">−</button>
+        <input id="guests" type="number" name="guests" value="{{ form.guests.value|default:2 }}" min="1" max="3" inputmode="numeric" required>
+        <button type="button" data-step="1" aria-label="Añadir un huésped">+</button>
+      </div>
+      <p class="error" data-error="guests">{{ form.guests.errors.0|default:'' }}</p>
+    </div>
+
+    <fieldset class="extras">
+      <legend>Para sumar a la estancia</legend>
+      {% for extra in extras %}
+      <label class="extra">
+        <input type="checkbox" name="extras" value="{{ extra.slug }}"{% if extra.slug in chosen_extras %} checked{% endif %}>
+        <span class="extra__name">{{ extra.name }}</span>
+        <span class="extra__price">{{ extra.price|usd }} {{ extra.get_charge_display }}</span>
+        <span class="extra__text">{{ extra.description }}</span>
+      </label>
+      {% endfor %}
+    </fieldset>
+  </div>
+
+  <div class="slate__person">
+    <div class="field"><label for="guest_name">Nombre completo</label><input id="guest_name" name="guest_name" autocomplete="name" maxlength="120" value="{{ form.guest_name.value|default:'' }}" required><p class="error" data-error="guest_name">{{ form.guest_name.errors.0|default:'' }}</p></div>
+    <div class="field"><label for="guest_email">Correo</label><input id="guest_email" type="email" name="guest_email" autocomplete="email" value="{{ form.guest_email.value|default:'' }}" required><p class="error" data-error="guest_email">{{ form.guest_email.errors.0|default:'' }}</p></div>
+    <div class="field"><label for="guest_phone">Teléfono (opcional)</label><input id="guest_phone" type="tel" name="guest_phone" autocomplete="tel" maxlength="30" value="{{ form.guest_phone.value|default:'' }}"><p class="error" data-error="guest_phone">{{ form.guest_phone.errors.0|default:'' }}</p></div>
+    <div class="field"><label for="notes">¿Algo que debamos saber? (opcional)</label><textarea id="notes" name="notes" rows="2" maxlength="600">{{ form.notes.value|default:'' }}</textarea><p class="error" data-error="notes">{{ form.notes.errors.0|default:'' }}</p></div>
+  </div>
+
+  <div class="slate__total">
+    <div class="receipt" data-receipt aria-live="polite">
+      <p class="receipt__hint" data-receipt-hint>Elige tus fechas y verás aquí el precio completo, con impuestos.</p>
+      <dl class="receipt__lines" data-receipt-lines hidden></dl>
+    </div>
+    <p class="error error--form" data-error="__all__" role="alert">{{ form.non_field_errors.0|default:'' }}</p>
+    <button class="pill pill--strong" type="submit" data-submit>Reservar</button>
+    <p class="slate__note">Pagas al llegar. Cancelas gratis hasta {{ rules.free_cancellation_days }} días antes.{% if demo %} Es una demostración: no se cobra nada.{% endif %}</p>
+  </div>
+</form>

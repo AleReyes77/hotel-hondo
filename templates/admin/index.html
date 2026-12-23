@@ -1,0 +1,3 @@
+{% extends "admin/index.html" %}
+{% load hotel %}
+{% block content %}{% hotel_summary %}{{ block.super }}{% endblock %}

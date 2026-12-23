@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}No encontrado | Hotel Hondo{% endblock %}
+{% block content %}
+<section class="lookup" data-ink="light">
+  <h1 class="press" data-press>Aquí no hay nada, solo agua</h1>
+  <p>La página que buscas no existe o cambió de sitio.</p>
+  <a class="pill" href="{% url 'hotel:home' %}">Volver a la superficie</a>
+</section>
+{% endblock %}

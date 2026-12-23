@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% load static hotel booking %}
+{% block page %}home{% endblock %}
+{% block head %}{% json_ld schema %}{% endblock %}
+
+{% block backdrop %}
+<div class="backdrop" aria-hidden="true"></div>
+<canvas class="sea" data-sea aria-hidden="true"></canvas>
+<div class="loader" data-loader aria-hidden="true">
+  <div class="loader__word">{% include "partials/wordmark.html" %}<div class="loader__water">{% include "partials/wordmark.html" %}</div></div>
+  <p class="loader__count"><span data-loader-count>0</span> %</p>
+</div>
+<aside class="gauge" data-gauge aria-hidden="true">
+  <ol class="gauge__scale" data-gauge-scale></ol>
+  <div class="gauge__mark" data-gauge-mark>
+    <p class="gauge__read"><b data-gauge-depth>0</b><span>m</span></p>
+    <p class="gauge__light"><span data-gauge-light>100</span> % de luz</p>
+  </div>
+</aside>
+{% endblock %}
+
+{% block content %}
+<section class="hero" id="superficie" data-hero data-depth="0" data-depth-end="1.5" data-ink="dark">
+  <div class="hero__stage">
+    <h1 class="hero__title"><span class="visually-hidden">Hotel Hondo</span>{% include "partials/wordmark.html" %}</h1>
+    <div class="hero__copy" data-hero-copy>
+      <p class="hero__lead">Catorce habitaciones entre 8 y 20 metros bajo el mar, frente a Little Corn Island, en el Caribe de Nicaragua.</p>
+      <div class="hero__actions">
+        <a class="pill" href="#reserva" data-magnetic>Elegir profundidad</a>
+        <a class="link" href="#manifiesto">Bajar despacio</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sink" id="manifiesto" data-depth="2" data-depth-end="3.5" data-ink="dark">
+  <p class="sink__text" data-sink>Arriba se queda el viento. A dos metros deja de oírse la lancha. A cinco desaparece el color rojo. A veinte solo quedan el azul y tu respiración.</p>
+</section>
+
+<section class="lamp" id="color" data-depth="5" data-ink="dark">
+  <div class="lamp__head">
+    <h2 class="press" data-press>A cinco metros desaparece el rojo</h2>
+    <p>El agua se traga los colores en orden: primero el rojo, después el naranja, al final el amarillo. El coral sigue siendo rojo, solo hay que acercarle una luz. Pasa la linterna.</p>
+  </div>
+  <figure class="lamp__frame" data-lamp data-src="{% static 'img/arrecife-color-1600.webp' %}">
+    {% photo "arrecife-color" "Arrecife con corales rojos, naranjas y rosados bajo la superficie" "92vw" %}
+    <figcaption class="lamp__control">
+      <label for="lamp-depth">Bájalo tú</label>
+      <input id="lamp-depth" type="range" min="0" max="30" value="12" step="1" data-lamp-depth>
+      <output for="lamp-depth" data-lamp-read>12 m</output>
+    </figcaption>
+  </figure>
+</section>
+
+<section class="eye" id="ventana" data-eye data-depth="6" data-depth-end="7" data-ink="dark" data-ink-end="light">
+  <div class="eye__stage">
+    <p class="eye__side eye__side--a" aria-hidden="true">Esto pasa</p>
+    <p class="eye__side eye__side--b" aria-hidden="true">al otro lado</p>
+    <div class="eye__glass" data-eye-glass>
+      <video data-eye-video muted loop playsinline preload="none" poster="{% static 'video/arrecife-poster.webp' %}" aria-label="Jureles, un tiburón nodriza y una tortuga verde nadan junto al arrecife">
+        <source data-src="{% static 'video/arrecife.webm' %}" type="video/webm">
+        <source data-src="{% static 'video/arrecife.mp4' %}" type="video/mp4">
+      </video>
+      <div class="eye__copy" data-eye-copy>
+        <h2>Esto pasa al otro lado de tu cama</h2>
+        <p>Jureles, tiburones nodriza y tortugas verdes. Viven aquí todo el año y no saben que los miras.</p>
+      </div>
+      <button class="icon-button eye__toggle" type="button" data-eye-toggle aria-label="Pausar video">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M8 5v14M16 5v14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path class="i-play" d="M8 5l11 7-11 7z" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </div>
+</section>
+
+<section class="rooms" id="habitaciones" data-rooms data-ink="light" aria-labelledby="rooms-title">
+  <h2 class="visually-hidden" id="rooms-title">Habitaciones</h2>
+  {% for room in rooms %}
+  <article class="room" data-room="{{ room.slug }}" data-depth="{{ room.depth_m }}" data-bed="{% eye_photo 'cama' room %}" data-view="{% eye_photo 'vista' room %}">
+    <div class="room__stage">
+      <div class="room__photo">{% with "cama-"|add:room.slug as bed %}{% photo bed "Interior de la habitación "|add:room.name "(max-width: 800px) 92vw, 40vw" %}{% endwith %}</div>
+      <div class="room__copy">
+        <p class="room__depth"><b>{{ room.depth_m }}</b> metros</p>
+        <h3 class="room__name press" data-press>{{ room.name }}</h3>
+        <p class="room__tagline">{{ room.tagline }}</p>
+        <dl class="room__facts">
+          <div><dt>Desde</dt><dd>{{ room.base_rate|usd }} la noche</dd></div>
+          <div><dt>Vista</dt><dd>{{ room.view }}</dd></div>
+          <div><dt>Espacio</dt><dd>{{ room.size_m2 }} m², hasta {{ room.max_guests }} personas</dd></div>
+        </dl>
+        <div class="room__actions">
+          <a class="pill" href="{{ room.get_absolute_url }}" data-magnetic>Ver {{ room.name }}</a>
+          <button class="link" type="button" data-room-flip aria-pressed="false">Mirar desde dentro</button>
+        </div>
+      </div>
+      <p class="room__index" aria-hidden="true">{{ forloop.counter }} / {{ rooms|length }}</p>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+
+<section class="table" id="mesa" data-depth="24" data-ink="light">
+  <figure class="table__wide" data-drift="-6">{% photo "restaurante" "El comedor a oscuras frente a un gran ventanal con peces" "(max-width: 800px) 100vw, 74vw" %}</figure>
+  <div class="table__copy">
+    <h2 class="press" data-press>Cenar con el mar encima</h2>
+    <p>La Mesa tiene veintidós puestos y un solo turno. El menú se decide cuando vuelve la lancha: rondón con leche de coco, langosta en temporada, pescado entero a la brasa.</p>
+    <p>Todos los días a las 19:30. Los huéspedes tienen mesa asegurada hasta el mediodía.</p>
+  </div>
+  <figure class="table__tall" data-drift="10">{% photo "plato" "Pescado entero servido en un plato negro" "(max-width: 800px) 60vw, 26vw" %}</figure>
+  <figure class="table__small" data-drift="-14">{% photo "velas" "Copas y velas encendidas sobre la mesa" "(max-width: 800px) 45vw, 20vw" %}</figure>
+</section>
+
+<section class="outings" id="salidas" data-depth="26" data-ink="light">
+  <div class="outings__head">
+    <h2 class="press" data-press>Salir por abajo</h2>
+    <p>La esclusa es un cuarto que se llena de agua despacio y se abre directo al arrecife. No hay lancha, ni prisa, ni oleaje.</p>
+  </div>
+  <ul class="outings__list">
+    {% for outing in outings %}
+    <li class="outing" tabindex="0">
+      {% photo outing.photo outing.alt "(max-width: 800px) 92vw, 60vw" %}
+      <div class="outing__copy"><h3>{{ outing.name }}</h3><p>{{ outing.text }}</p></div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section class="ask" id="preguntas" data-depth="28" data-ink="light">
+  <h2 class="press" data-press>Lo que todos preguntan antes de bajar</h2>
+  <div class="ask__list">
+    {% for question in questions %}
+    <details name="preguntas"{% if forloop.first %} open{% endif %}><summary>{{ question.ask }}</summary><p>{{ question.answer }}</p></details>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="book" id="reserva" data-depth="30" data-ink="light">
+  <h2 class="press" data-press>¿A qué profundidad duermes?</h2>
+  {% booking_form %}
+</section>
+
+<section class="floor" data-depth="32" data-ink="light">
+  <p class="floor__line press" data-press>Tocaste fondo</p>
+  <a class="pill" href="#superficie" data-ascend data-magnetic>Subir a la superficie</a>
+</section>
+{% endblock %}

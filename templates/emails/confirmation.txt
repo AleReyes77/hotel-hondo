@@ -1,0 +1,13 @@
+{% load hotel %}{% autoescape off %}Hola, {{ booking.guest_name }}:
+
+Tu habitación {{ booking.room_type.name }} te espera a {{ booking.room_type.depth_m }} metros.
+
+Código:   {{ booking.code }}
+Entrada:  {{ booking.check_in|date:"j \d\e F \d\e Y" }}, desde las 15:00
+Salida:   {{ booking.check_out|date:"j \d\e F \d\e Y" }}, hasta las 11:00
+Total:    {{ booking.total|usd }} con impuestos, a pagar al llegar
+
+Puedes cancelar gratis hasta el {{ booking.free_cancellation_until|date:"j \d\e F" }} en esta página:
+{{ site }}{{ booking.get_absolute_url }}
+
+Hotel Hondo{% endautoescape %}

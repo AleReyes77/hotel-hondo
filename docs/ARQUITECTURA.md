@@ -1,0 +1,40 @@
+# Arquitectura
+
+```
+config/            Configuración por entorno, rutas y reglas de negocio (rules.py)
+apps/hotel/        Catálogo: habitaciones, temporadas, extras, páginas y `poblar`
+apps/bookings/     Precios, disponibilidad, reservas, correos y métricas del panel
+templates/         HTML. Todo el contenido se lee sin JavaScript
+frontend/src/gl/   El mar en 3D: superficie, torre, peces, medusas y fondo
+frontend/src/ui/   Calendario, formulario, menú, linterna, sonido, títulos
+frontend/src/lib/  Cálculos puros y probados: profundidad, color del agua, fechas
+```
+
+## Reservas
+
+**Nunca se vende dos veces la misma noche.** Cada noche ocupada es una fila (`BookedNight`) con una restricción única de habitación y fecha. Si dos personas reservan a la vez, la base de datos deja pasar a una y la otra recibe un aviso con el calendario actualizado. No depende de bloqueos en memoria, así que vale igual con uno o con veinte procesos.
+
+**El precio lo decide el servidor.** El navegador solo muestra lo que responde `/api/cotizar/`; al reservar se calcula otra vez. El importe se guarda en la reserva: cambiar una tarifa no altera las anteriores.
+
+**Un doble clic no duplica.** El formulario lleva una clave única. La misma clave con la misma estancia devuelve la reserva ya hecha.
+
+**Los correos salen después de guardar**, con las tareas de Django (`django.tasks`). Ahora se ejecutan en el momento; para enviarlos en segundo plano se cambia `TASKS` en la configuración y no hay que tocar el resto.
+
+## Interfaz
+
+**La profundidad manda.** Cada sección declara sus metros en el HTML (`data-depth`). Con eso se calculan el color del agua, la cámara, el ancho de las letras y el profundímetro.
+
+**Todo tiene un plan B.** Sin WebGL quedan el degradado y las fotos. Sin JavaScript funcionan la lectura y la reserva, con campos de fecha normales. Con «reducir movimiento» no hay zoom, partículas en marcha ni video automático.
+
+**Fluidez.** La escena mide su propio ritmo y ajusta la resolución, no el contenido. Lo que no se ve no se dibuja, y los shaders se compilan durante la carga. En pantallas táctiles los títulos se comprimen con transformaciones, porque cambiar el ancho de la letra obliga a recalcular la página en cada cuadro.
+
+## Seguridad
+
+- Política de contenido estricta (CSP) con un código distinto por visita; nada se carga de otros dominios.
+- Cada reserva se abre con un enlace imposible de adivinar, y buscarla exige código y correo.
+- Límite de intentos por visitante en reservas y búsquedas. Con varios procesos, el contador vive en la base de datos o en Redis.
+- En producción: HTTPS obligatorio, HSTS y cookies seguras. Falta una variable y el sitio no arranca.
+
+## Crecer
+
+El sitio no guarda nada en el proceso: se pueden levantar varias copias de `web` detrás de un balanceador, con la misma base de datos. El siguiente paso razonable es poner los archivos de `static/` en una CDN; ya llevan un hash en el nombre y pueden guardarse para siempre.

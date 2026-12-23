@@ -1,0 +1,32 @@
+{% load static %}
+<header class="bar" data-bar>
+  <a class="bar__brand" href="{% url 'hotel:home' %}">{% include "partials/wordmark.html" %}</a>
+  <div class="bar__tools">
+    <button class="icon-button" type="button" data-sound aria-pressed="false" aria-label="Sonido del mar" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="sound-wave" d="M2 12c2.5 0 2.5-5 5-5s2.5 10 5 10 2.5-10 5-10 2.5 5 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="sound-flat" d="M2 12h20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+    <a class="pill pill--small" href="{% url 'bookings:book' %}" data-magnetic data-book-link>Reservar</a>
+    <button class="icon-button menu-button" type="button" data-menu-open aria-expanded="false" aria-controls="menu" aria-label="Abrir menú">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18M3 15h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+<dialog class="menu" id="menu" aria-label="Menú">
+  <div class="menu__inner">
+    <button class="icon-button menu__close" type="button" data-menu-close aria-label="Cerrar menú">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+    <nav>
+      <ul class="menu__list">
+        <li><a href="{% url 'hotel:home' %}#superficie" data-photo="superficie"><span class="menu__depth">0 m</span><span class="menu__name">Superficie</span></a></li>
+        <li><a href="{% url 'hotel:home' %}#color" data-photo="arrecife-color"><span class="menu__depth">5 m</span><span class="menu__name">La linterna</span></a></li>
+        <li><a href="{% url 'hotel:home' %}#habitaciones" data-photo="vista-veril"><span class="menu__depth">8 m</span><span class="menu__name">Habitaciones</span></a></li>
+        <li><a href="{% url 'hotel:home' %}#mesa" data-photo="restaurante"><span class="menu__depth">24 m</span><span class="menu__name">La Mesa</span></a></li>
+        <li><a href="{% url 'hotel:home' %}#salidas" data-photo="apnea"><span class="menu__depth">26 m</span><span class="menu__name">Salir al agua</span></a></li>
+        <li><a href="{% url 'hotel:home' %}#reserva" data-photo="mar-fondo"><span class="menu__depth">30 m</span><span class="menu__name">Reservar</span></a></li>
+      </ul>
+    </nav>
+    <p class="menu__foot"><a href="{% url 'bookings:lookup' %}">Ya tengo una reserva</a></p>
+    <div class="menu__photo" aria-hidden="true" data-menu-photo data-base="{% static 'img/' %}"></div>
+  </div>
+</dialog>

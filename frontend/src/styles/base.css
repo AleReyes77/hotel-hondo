@@ -1,0 +1,131 @@
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: sink-out 0.45s cubic-bezier(0.7, 0, 0.84, 0) both; }
+::view-transition-new(root) { animation: sink-in 0.75s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes sink-out { to { opacity: 0; transform: translateY(-5vh); } }
+@keyframes sink-in { from { clip-path: circle(0% at 50% 60%); } to { clip-path: circle(120% at 50% 60%); } }
+
+:root {
+  --foam: #e6f5f3;
+  --navy: #04263f;
+  --abyss: #03122a;
+  --buoy: #ffe14d; /* el amarillo de los tanques: el color que más tarda en perderse bajo el agua */
+  --coral: #b3261e;
+  --display: "Anybody Variable", "Arial Black", sans-serif;
+  --text: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --gutter: clamp(20px, 4.4vw, 72px);
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ink: var(--navy);
+  --line: color-mix(in srgb, var(--ink) 24%, transparent);
+  --water: rgb(111 214 205);
+  --water-deep: rgb(62 189 196);
+  color-scheme: light;
+}
+:root[data-ink="light"] { --ink: var(--foam); }
+
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+[hidden] { display: none !important; }
+/* Los títulos llegan más anchos que la pantalla: sin esto, un teléfono ensancha la página entera. */
+main { overflow-x: clip; }
+html { -webkit-text-size-adjust: 100%; background: var(--abyss); }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: clip; }
+body {
+  font: 400 clamp(1rem, 0.94rem + 0.28vw, 1.2rem)/1.55 var(--text);
+  color: var(--ink);
+  transition: color 0.5s linear;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+main:focus { outline: none; }
+section:focus { outline: none; }
+img, svg, video, canvas { display: block; max-width: 100%; }
+img { width: 100%; height: 100%; object-fit: cover; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+a { color: inherit; }
+ul, ol { list-style: none; padding: 0; }
+fieldset { border: 0; padding: 0; min-width: 0; }
+dd { margin: 0; }
+:focus-visible { outline: 3px solid var(--buoy); outline-offset: 4px; border-radius: 6px; }
+::selection { background: var(--buoy); color: var(--navy); }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: fixed; z-index: 90; top: 12px; left: 12px; padding: 12px 20px; border-radius: 99px; background: var(--buoy); color: var(--navy); transform: translateY(-200%); }
+.skip:focus { transform: none; }
+
+.backdrop { position: fixed; inset: 0; z-index: -2; background: linear-gradient(var(--water), var(--water-deep)); }
+
+/* Títulos: el ancho de la letra es la presión del agua. */
+.press {
+  font-family: var(--display);
+  font-weight: 760;
+  font-stretch: var(--stretch, 100%);
+  font-size: calc(clamp(2rem, 1.1rem + 3.7vw, 5rem) * (1 + var(--narrow, 0.4) * 0.95));
+  line-height: 0.98;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+.press__line { white-space: nowrap; }
+
+.pill {
+  --fill: var(--navy);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 14px 30px 15px;
+  border-radius: 99px;
+  background: var(--buoy);
+  color: var(--navy);
+  font-weight: 650;
+  line-height: 1.2;
+  text-decoration: none;
+  text-align: center;
+  transition: color 0.35s var(--out);
+}
+/* El botón se llena de agua desde abajo. */
+.pill::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 100%;
+  width: 130%;
+  aspect-ratio: 1;
+  border-radius: 44%;
+  background: var(--fill);
+  transform: translate(-50%, 0) rotate(0);
+  transition: transform 0.75s var(--out);
+}
+.pill:active { scale: 0.97; }
+.pill--small { min-height: 44px; padding: 9px 22px 10px; }
+.pill--strong { background: var(--navy); color: var(--foam); --fill: #0a6d92; width: 100%; }
+.pill:disabled { opacity: 0.45; cursor: not-allowed; }
+@media (hover: hover) {
+  .pill:hover:not(:disabled) { color: var(--foam); }
+  .pill:hover:not(:disabled)::before { transform: translate(-50%, -72%) rotate(70deg); }
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 calc(50% + 0.75em) / 100% 2px no-repeat;
+  transition: background-size 0.5s var(--out);
+}
+@media (hover: hover) { .link:hover { background-size: 28% 2px; } }
+
+.icon-button { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; }
+.icon-button svg { width: 24px; height: 24px; }
+.icon-button:disabled { opacity: 0.3; cursor: default; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

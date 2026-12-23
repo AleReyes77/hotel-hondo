@@ -1,0 +1,52 @@
+[project]
+name = "hotel-hondo"
+version = "1.0.0"
+description = "Sitio y motor de reservas de Hotel Hondo, un hotel bajo el mar"
+requires-python = ">=3.13"
+dependencies = [
+    "django>=6.1,<6.2",
+    "whitenoise>=6.12,<7",
+    "gunicorn>=27,<28",
+    "psycopg[binary]>=3.3,<4",
+    "dj-database-url>=3.2,<4",
+    "redis>=6",
+]
+
+[dependency-groups]
+dev = [
+    "django-stubs>=6.1",
+    "mypy>=2.5",
+    "pytest-django>=4.14",
+    "pytest-xdist>=3.9",
+    "ruff>=0.17",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["node_modules", "staticfiles"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "S", "C4", "DJ", "SIM", "RUF", "PTH", "TID", "PL"]
+ignore = ["RUF001", "RUF002", "RUF003", "PLR0913", "PLR2004", "RUF012"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "PLR2004"]
+"**/migrations/*" = ["E501"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+plugins = ["mypy_django_plugin.main"]
+exclude = ["migrations/", "node_modules/", "scripts/"]
+
+[tool.django-stubs]
+django_settings_module = "config.settings.dev"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+testpaths = ["tests"]
+addopts = "-q --strict-markers"

@@ -1,0 +1,33 @@
+{% load static vite hotel %}<!doctype html>
+<html lang="es" data-page="{% block page %}inner{% endblock %}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block title %}Hotel Hondo: dormir bajo el mar en el Caribe de Nicaragua{% endblock %}</title>
+<meta name="description" content="{% block description %}Catorce habitaciones entre 8 y 20 metros bajo el mar, frente a Little Corn Island. Elige tu profundidad y reserva directo.{% endblock %}">
+<meta name="theme-color" content="#e6f5f3">
+<link rel="canonical" href="{{ canonical }}">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_NI">
+<meta property="og:site_name" content="Hotel Hondo">
+<meta property="og:title" content="{% block og_title %}Hotel Hondo{% endblock %}">
+<meta property="og:description" content="{% block og_description %}Dormir bajo el mar, frente a Little Corn Island.{% endblock %}">
+<meta property="og:url" content="{{ canonical }}">
+<meta property="og:image" content="{{ origin }}{% block og_image %}{% static 'img/compartir.jpg' %}{% endblock %}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{% static 'img/icono.svg' %}" type="image/svg+xml">
+{% vite_font "anybody-latin-wdth-normal.woff2" %}
+{% vite_font "atkinson-hyperlegible-next-latin-wght-normal.woff2" %}
+{% vite "frontend/src/main.ts" %}
+{% block head %}{% endblock %}
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+{% block backdrop %}<div class="backdrop" aria-hidden="true"></div>{% endblock %}
+{% include "partials/header.html" %}
+<main id="contenido" tabindex="-1">{% block content %}{% endblock %}</main>
+{% block footer %}{% include "partials/footer.html" %}{% endblock %}
+<div class="cursor" aria-hidden="true"><span></span></div>
+<script type="speculationrules" nonce="{{ csp_nonce }}">{"prerender":[{"where":{"href_matches":"/habitaciones/*"},"eagerness":"moderate"}]}</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% load booking %}
+{% block title %}Reservar | Hotel Hondo{% endblock %}
+{% block content %}
+<section class="book book--page" id="reserva" data-ink="light">
+  <h1 class="press" data-press>¿A qué profundidad duermes?</h1>
+  {% booking_form form=form %}
+</section>
+{% endblock %}

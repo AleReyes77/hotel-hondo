@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Mi reserva | Hotel Hondo{% endblock %}
+{% block content %}
+<section class="lookup" data-ink="light">
+  <h1 class="press" data-press>Encuentra tu reserva</h1>
+  <form class="slate slate--short" method="post" novalidate>
+    {% csrf_token %}
+    {% for field in form %}
+    <div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}<p class="error">{{ field.errors.0|default:'' }}</p></div>
+    {% endfor %}
+    <p class="error error--form" role="alert">{{ form.non_field_errors.0|default:'' }}</p>
+    <button class="pill pill--strong" type="submit">Buscar reserva</button>
+  </form>
+</section>
+{% endblock %}
