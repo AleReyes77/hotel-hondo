@@ -114,6 +114,9 @@ export async function createWorld(canvas: HTMLCanvasElement, pods: readonly PodS
   const best = Math.min(devicePixelRatio, small ? 1.75 : 1.5);
   let quality = Math.min(best, 1.25);
   let samples: number[] = [];
+  let steady = 0;
+  let patience = 4;
+  let raised = false;
   /** Si con menos píxeles tampoco alcanza, las grabaciones se detienen en su último cuadro: mejor quietas que a tirones. */
   let film = true;
 
@@ -139,17 +142,33 @@ export async function createWorld(canvas: HTMLCanvasElement, pods: readonly PodS
     shared.uPixel!.value = (quality * height) / 900;
   }
 
+  /** Baja pronto y sube con paciencia. Si una subida no aguanta, la siguiente espera el doble: así no oscila. */
   function tune(dt: number): void {
     if (dt > 0.2) return; // la pestaña estuvo oculta
     samples.push(dt);
     if (samples.length < 50) return;
     const middle = samples.sort((a, b) => a - b)[25]!;
     samples = [];
-    if (middle > 1 / 40 && quality < best * 0.6) film = false;
-    const next = middle > 1 / 48 ? quality * 0.84 : middle < 1 / 58 && quality < best ? quality * 1.06 : quality;
-    const bounded = clamp(next, 0.6, best);
-    if (Math.abs(bounded - quality) < 0.02) return;
-    quality = bounded;
+    if (middle > 1 / 48) {
+      if (middle > 1 / 40 && quality < best * 0.6) film = false;
+      if (raised) patience = Math.min(patience * 2, 64);
+      raised = false;
+      steady = 0;
+      setQuality(quality * 0.84);
+    } else if (middle < 1 / 58 && quality < best) {
+      if (++steady < patience) return;
+      raised = true;
+      steady = 0;
+      setQuality(quality * 1.12);
+    } else {
+      steady = 0;
+    }
+  }
+
+  function setQuality(value: number): void {
+    const next = clamp(value, 0.6, best);
+    if (Math.abs(next - quality) < 0.02) return;
+    quality = next;
     applyQuality();
   }
 
@@ -209,6 +228,8 @@ export async function createWorld(canvas: HTMLCanvasElement, pods: readonly PodS
     },
     frame(dt) {
       if (paused) return;
+      // Cambiar el tamaño borra el lienzo: va antes de dibujar, nunca después, o se ve un cuadro en blanco.
+      tune(dt);
       const step = Math.min(dt, 0.05);
       if (!calm) shared.uTime!.value += step;
       depth = damp(depth, goal, 7, step);
@@ -227,7 +248,6 @@ export async function createWorld(canvas: HTMLCanvasElement, pods: readonly PodS
       tower.update(step, depth);
       aim();
       renderer.render(scene, camera);
-      tune(dt);
     },
     get quality() {
       return quality;

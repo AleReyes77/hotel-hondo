@@ -43,14 +43,18 @@ export function createFootage(reel: Reel): Footage {
     for (const [type, src] of [["video/webm", reel.webm], ["video/mp4", reel.mp4]] as const) {
       element.append(Object.assign(document.createElement("source"), { src, type }));
     }
-    element.addEventListener("timeupdate", () => {
+    const relieve = (): void => {
       const texture = new VideoTexture(element);
       texture.flipY = false;
       texture.colorSpace = NoColorSpace;
+      // El cuadro que ya tiene el video sube en el próximo dibujo: sin esto, el relevo se ve negro un instante.
+      texture.needsUpdate = true;
       const before = uniform.value;
       uniform.value = texture;
       before.dispose();
-    }, { once: true });
+    };
+    if (typeof element.requestVideoFrameCallback === "function") element.requestVideoFrameCallback(relieve);
+    else element.addEventListener("timeupdate", relieve, { once: true });
     return element;
   }
 

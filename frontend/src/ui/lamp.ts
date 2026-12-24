@@ -63,8 +63,12 @@ export function createLamp(frame: HTMLElement | null): void {
   const goal = { x: 0.62, y: 0.42, power: 0, depth: Number(slider.value) };
   const now = { ...goal, depth: 0 };
 
+  let stale = true;
   const draw = (time: number): void => {
     if (!running) return;
+    // Cambiar el tamaño borra el lienzo: se hace aquí, justo antes de dibujar.
+    if (stale) resize();
+    stale = false;
     const dt = Math.min((time - last) / 1000, 0.05);
     last = time;
     if (!touched && !calm) {
@@ -98,7 +102,7 @@ export function createLamp(frame: HTMLElement | null): void {
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(u.view, canvas.width, canvas.height);
   };
-  new ResizeObserver(resize).observe(frame);
+  new ResizeObserver(() => { stale = true; }).observe(frame);
 
   let near = false;
   let visible = false;

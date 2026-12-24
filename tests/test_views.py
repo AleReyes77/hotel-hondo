@@ -9,6 +9,7 @@ from datetime import date, timedelta
 from typing import Any
 
 import pytest
+from django.conf import settings as site
 from django.contrib.staticfiles import finders
 from django.test import Client
 from django.utils import timezone
@@ -70,6 +71,12 @@ def test_every_linked_file_exists(client: Client, catalog: None, path: str) -> N
     missing = [name for name in files if not name.endswith("/") and not finders.find(name)]
     assert files
     assert missing == []
+
+
+def test_images_use_modern_formats() -> None:
+    """Fotos en WebP o AVIF; el icono es un dibujo vectorial."""
+    images = (site.BASE_DIR / "static" / "img").rglob("*.*")
+    assert {image.suffix for image in images} <= {".webp", ".avif", ".svg"}
 
 
 def test_images_describe_themselves(client: Client, catalog: None) -> None:
