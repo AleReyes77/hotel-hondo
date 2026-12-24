@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from django.conf import settings
-from django.core.management.base import BaseCommand, CommandParser
+from django.core.management.base import BaseCommand, CommandError, CommandParser
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
@@ -21,10 +21,14 @@ SCRIPT = '<script src="/vista.js" defer></script>'
 
 
 def copy_static(out: Path) -> None:
-    """Empieza de cero: una página retirada no debe quedarse en la copia."""
-    shutil.rmtree(out, ignore_errors=True)
-    shutil.copytree(settings.BASE_DIR / "static", out / "static")
+    """Empieza de cero, para que no quede ninguna página retirada. Solo borra copias anteriores."""
+    if out.exists():
+        if any(out.iterdir()) and not (out / "vista.js").exists():
+            raise CommandError(f"{out} tiene otros archivos. Elige una carpeta vacía.")
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
     shutil.copy(settings.BASE_DIR / "scripts" / "vista.js", out)
+    shutil.copytree(settings.BASE_DIR / "static", out / "static")
 
 
 class Command(BaseCommand):

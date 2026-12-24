@@ -12,7 +12,7 @@ from unittest.mock import patch
 import pytest
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.test import Client
 from django.utils import timezone
 
@@ -115,3 +115,11 @@ def test_static_copy_has_every_page_and_no_guests(ask: Ask, tmp_path: Path) -> N
     today = timezone.localdate()
     assert len(data["rooms"]["fondo"]["days"]) >= settings.HOTEL.booking_window_days
     assert today.isoformat() in {day["date"] for day in data["rooms"]["fondo"]["days"]}
+
+
+def test_static_copy_never_deletes_other_files(tmp_path: Path) -> None:
+    other = tmp_path / "importante.txt"
+    other.write_text("no es una copia del sitio")
+    with pytest.raises(CommandError, match="otros archivos"):
+        call_command("vista", destino=tmp_path)
+    assert other.exists()
