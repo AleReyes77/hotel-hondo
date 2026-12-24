@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Prepara lo que falte y enciende Hotel Hondo. Sirve en Linux, macOS y WSL.
+# Con «vista» no enciende nada: guarda una copia del sitio para Go Live.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 puerto="${PORT:-5550}"
@@ -21,5 +22,6 @@ fi
 export DJANGO_SETTINGS_MODULE="${DJANGO_SETTINGS_MODULE:-config.settings.dev}"
 "$venv/bin/python" manage.py migrate --verbosity 0
 "$venv/bin/python" manage.py poblar --demo
+if [ "${1:-}" = "vista" ]; then exec "$venv/bin/python" manage.py vista; fi
 echo "Hotel Hondo listo en http://localhost:$puerto"
 exec "$venv/bin/python" manage.py runserver "0.0.0.0:$puerto"

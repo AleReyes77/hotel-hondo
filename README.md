@@ -25,19 +25,33 @@ npm start
 
 El sitio abre en http://localhost:5550. En VS Code basta con **F5** («Abrir en el navegador»). El primer arranque crea el entorno de Python, la base de datos, el catálogo y unas reservas de ejemplo.
 
-Para entrar al panel (`/admin/`) hay que crear antes un usuario:
+**Go Live** también funciona, con una copia en archivos: `npm run vista` la guarda en `vista/`. Se ve igual y calcula precios, pero no guarda reservas ni tiene panel, porque Go Live no ejecuta Python. Hay que repetir el comando después de cambiar el sitio.
+
+## El panel de recepción
+
+Está en `/admin/`. Antes hay que crear un usuario:
 
 ```bash
 ~/.venvs/hotel-hondo/bin/python manage.py createsuperuser
 ```
 
-El panel muestra la ocupación, el precio medio, el ingreso por habitación disponible y la comisión que se habría llevado un portal de reservas. Ahí también se editan precios, temporadas y extras.
+| Qué se hace | Dónde |
+| --- | --- |
+| Ver quién llega, quién sale y qué está libre las próximas cuatro semanas | Reservas, «Ver la ocupación» |
+| Anotar una reserva por teléfono | Reservas, «Añadir», o una casilla libre del cuadro |
+| Cambiar fechas, habitación, huéspedes o extras, con el precio recalculado | La ficha de la reserva, «Cambiar estancia» |
+| Sacar una habitación de la venta por una reparación | Cierres por mantenimiento |
+| Descargar reservas para Excel, cancelarlas o borrar los datos de un huésped | Acciones de la lista de reservas |
+| Editar precios, temporadas y extras | Hotel |
+
+La portada del panel muestra la ocupación, el precio medio, el ingreso por habitación disponible y la comisión que se habría llevado un portal. El grupo **Recepción**, que se crea solo, atiende reservas y cierres, pero no cambia precios ni ve ingresos.
 
 ## Trabajar en el código
 
 | Comando | Qué hace |
 | --- | --- |
 | `npm run dev` | Recompila la interfaz con cada cambio |
+| `npm run vista` | Guarda la copia para Go Live |
 | `npm test` | Pruebas de la interfaz |
 | `npm run typecheck` | Revisa los tipos de TypeScript |
 | `pytest -n auto` | Pruebas del servidor (instala antes `requirements-dev.txt`) |

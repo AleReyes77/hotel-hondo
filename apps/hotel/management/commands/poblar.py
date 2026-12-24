@@ -7,6 +7,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
+from django.contrib.auth.models import Group, Permission
 from django.core.management.base import BaseCommand, CommandParser
 from django.db import transaction
 from django.utils import timezone
@@ -151,9 +152,25 @@ SEASONS = [
     ("Lluvias", (9, 15), (11, 15), "0.80"),
 ]
 
+# Atiende reservas y cierres, y consulta el catálogo. No cambia precios ni crea usuarios.
+DESK_ROLE = "Recepción"
+DESK_CAN = (
+    "view_booking",
+    "add_booking",
+    "change_booking",
+    "view_bookingextra",
+    "view_closure",
+    "add_closure",
+    "delete_closure",
+    "view_roomtype",
+    "view_roomunit",
+    "view_season",
+    "view_extra",
+)
+
 
 class Command(BaseCommand):
-    help = "Crea habitaciones, temporadas y extras. Con --demo añade reservas de ejemplo."
+    help = "Crea habitaciones, temporadas, extras y el grupo de recepción. Con --demo, reservas."
 
     def add_arguments(self, parser: CommandParser) -> None:
         parser.add_argument("--demo", action="store_true", help="Añade reservas de ejemplo.")
@@ -181,6 +198,9 @@ class Command(BaseCommand):
                     starts_on=starts_on,
                     defaults={"ends_on": ends_on, "multiplier": Decimal(multiplier)},
                 )
+        group, created = Group.objects.get_or_create(name=DESK_ROLE)
+        if created:  # después manda lo que se haya cambiado en el panel
+            group.permissions.set(Permission.objects.filter(codename__in=DESK_CAN))
         self.stdout.write(self.style.SUCCESS("Catálogo listo."))
         if options["demo"] and not Booking.objects.exists():
             self.stdout.write(self.style.SUCCESS(f"Reservas de ejemplo: {self._demo()}."))

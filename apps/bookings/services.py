@@ -1,4 +1,4 @@
-"""Casos de uso: consultar disponibilidad, reservar y cancelar."""
+"""Casos de uso: consultar disponibilidad, reservar, cambiar, cancelar y cerrar habitaciones."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import calendar
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
+from decimal import Decimal
 from functools import partial
 from typing import Any
 from uuid import UUID, uuid4
@@ -15,13 +16,17 @@ from django.db.models import Count, QuerySet
 from django.utils import timezone
 
 from apps.bookings import tasks
-from apps.bookings.models import BookedNight, Booking, BookingExtra
+from apps.bookings.models import BookedNight, Booking, BookingExtra, Closure
 from apps.bookings.pricing import Quote, nightly_rate, nights_between, quote
 from apps.hotel.models import Extra, RoomType, RoomUnit, Season
 
 
 class NoAvailabilityError(Exception):
     """No queda ninguna habitación libre para todas las noches pedidas."""
+
+
+class CancelledBookingError(Exception):
+    """La reserva ya estaba cancelada: no hay estancia que cambiar."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,20 +143,84 @@ def _store(request: BookingRequest, unit: RoomUnit, price: Quote) -> Booking:
         guest_email=request.guest_email,
         guest_phone=request.guest_phone,
         notes=request.notes,
-        nights_total=price.nights_total,
-        discount=price.discount,
-        extras_total=price.extras_total,
-        tax=price.tax,
-        total=price.total,
+        **_amounts(price),
     )
+    _occupy(booking, price)
+    return booking
+
+
+def _amounts(price: Quote) -> dict[str, Decimal]:
+    names = ("nights_total", "discount", "extras_total", "tax", "total")
+    return {name: getattr(price, name) for name in names}
+
+
+def _occupy(booking: Booking, price: Quote) -> None:
     BookedNight.objects.bulk_create(
-        BookedNight(unit=unit, night=night, booking=booking) for night, _ in price.nights
+        BookedNight(unit=booking.unit, night=night, booking=booking) for night, _ in price.nights
     )
     BookingExtra.objects.bulk_create(
         BookingExtra(booking=booking, extra=line.extra, name=line.extra.name, amount=line.amount)
         for line in price.extras
     )
-    return booking
+
+
+@transaction.atomic
+def change_booking(booking: Booking, request: BookingRequest) -> Booking:
+    """Cambia la estancia y recalcula el precio con las tarifas de hoy.
+
+    Si no hay cupo lanza `NoAvailabilityError` y la reserva queda como estaba: la transacción
+    devuelve las noches que se habían soltado. Se prueba antes la habitación que ya tenía.
+    """
+    current = Booking.objects.select_for_update().get(pk=booking.pk)
+    if current.is_cancelled:
+        raise CancelledBookingError
+    price = quote_for(request)
+    current.booked_nights.all().delete()
+    current.extras.all().delete()
+    units = free_units(request.room, request.check_in, request.check_out)
+    for unit in sorted(units, key=lambda option: option.pk != current.unit_id):
+        current.room_type, current.unit = request.room, unit
+        current.check_in, current.check_out = request.check_in, request.check_out
+        current.guests = request.guests
+        for name, amount in _amounts(price).items():
+            setattr(current, name, amount)
+        try:
+            with transaction.atomic():
+                current.save()
+                _occupy(current, price)
+        except IntegrityError:
+            continue
+        transaction.on_commit(partial(tasks.send_change.enqueue, current.pk))
+        return current
+    raise NoAvailabilityError
+
+
+@transaction.atomic
+def close_unit(closure: Closure) -> Closure:
+    """Saca una habitación de la venta. Usa la misma tabla de noches, así que tampoco se cruza."""
+    try:
+        with transaction.atomic():
+            closure.save()
+            BookedNight.objects.bulk_create(
+                BookedNight(unit=closure.unit, night=night, closure=closure)
+                for night in nights_between(closure.starts_on, closure.ends_on + timedelta(days=1))
+            )
+    except IntegrityError as error:
+        raise NoAvailabilityError from error
+    return closure
+
+
+def forget_guest(booking: Booking) -> bool:
+    """Borra los datos personales y conserva fechas e importes, que pide la contabilidad.
+
+    Devuelve False si la estancia sigue pendiente: esos datos todavía hacen falta.
+    """
+    if not booking.is_cancelled and booking.check_out > timezone.localdate():
+        return False
+    Booking.objects.filter(pk=booking.pk).update(
+        guest_name="Datos borrados", guest_email="", guest_phone="", notes=""
+    )
+    return True
 
 
 @transaction.atomic

@@ -1,4 +1,7 @@
-/** `npm start`: compila la interfaz si hace falta y enciende Django (en Windows, dentro de WSL). */
+/**
+ * `npm start`: compila la interfaz si hace falta y enciende Django (en Windows, dentro de WSL).
+ * `npm run vista`: lo mismo, pero en vez de encenderlo guarda una copia para Go Live.
+ */
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -24,8 +27,8 @@ if (!existsSync(manifest) || newest("frontend/src") > statSync(manifest).mtimeMs
   if (status) process.exit(status);
 }
 
-const server = windows
-  ? spawn("wsl.exe", ["--cd", root, "--", "bash", "scripts/servidor.sh"], { stdio: "inherit" })
-  : spawn("bash", ["scripts/servidor.sh"], { stdio: "inherit" });
+const command = ["bash", "scripts/servidor.sh", ...process.argv.slice(2)];
+if (windows) command.unshift("wsl.exe", "--cd", root, "--");
+const server = spawn(command[0], command.slice(1), { stdio: "inherit" });
 server.on("exit", (code) => process.exit(code ?? 0));
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => server.kill(signal));

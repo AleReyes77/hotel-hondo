@@ -1,0 +1,40 @@
+/* Pantallas propias del panel. Los colores de las reservas son los del agua a cada profundidad. */
+.depth-1 { --water: rgb(14 112 150); }
+.depth-2 { --water: rgb(9 83 122); }
+.depth-3 { --water: rgb(7 62 99); }
+.depth-4 { --water: rgb(5 46 79); }
+
+.today { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0 2rem; margin-bottom: 1.5rem; }
+.today h2 { margin: 0 0 .4rem; }
+.today ul { margin: 0; padding: 0; }
+.today li { list-style: none; padding: .15rem 0; }
+
+#resumen .button { display: inline-block; margin: .8rem 0 0; padding: .6rem .9rem; }
+
+.board__nav { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.board__nav .button { padding: .6rem .9rem; }
+.board { overflow-x: auto; }
+.board table { width: 100%; min-width: 60rem; table-layout: fixed; border-collapse: separate; border-spacing: 2px; }
+.board caption { text-align: left; padding: .5rem .25rem; }
+.board th, .board td { padding: 0; height: 2rem; border: 0; vertical-align: middle; }
+.board thead th { text-align: center; font-weight: 400; line-height: 1.2; padding: .3rem 0; }
+.board thead th:first-child { width: 5.5rem; text-align: left; padding-left: .25rem; }
+.board thead span { display: block; font-size: .7rem; }
+.board thead .is-today { background: #ffe14d; color: #04263f; border-radius: 4px; }
+.board tbody th { font-size: .8rem; padding-left: .25rem; }
+.board .board__type th { height: 2.4rem; vertical-align: bottom; padding-bottom: .25rem; background: none; font-weight: 700; }
+.board td { border-radius: 4px; overflow: hidden; }
+.board td a, .board td span { display: block; height: 2rem; line-height: 2rem; padding: 0 .4rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.board .is-free { background: var(--darkened-bg); }
+.board .is-weekend { background: color-mix(in srgb, var(--border-color) 40%, var(--darkened-bg)); }
+.board .is-free a { padding: 0; }
+.board .is-free a:hover { background: #ffe14d; }
+.board .is-taken { background: var(--water); }
+.board .is-taken a { color: #fff; text-decoration: none; }
+.board .is-taken a:hover { text-decoration: underline; }
+.board .is-closed { background: repeating-linear-gradient(135deg, #5c6670 0 6px, #4e5760 6px 12px); color: #fff; }
+
+.desk { max-width: 46rem; }
+.desk .flex-container > div { display: grid; gap: .5rem; }
+.desk .flex-container > div label { width: auto; }
+.desk textarea { width: 100%; max-width: 30rem; height: 5rem; }

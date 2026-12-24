@@ -47,7 +47,7 @@ class Booking(models.Model):
     notes = models.TextField("notas", max_length=600, blank=True)
 
     # El precio se guarda como se vendió: cambiar una tarifa no altera reservas pasadas.
-    nights_total = models.DecimalField("noches", max_digits=10, decimal_places=2)
+    nights_total = models.DecimalField("alojamiento", max_digits=10, decimal_places=2)
     discount = models.DecimalField("descuento", max_digits=10, decimal_places=2)
     extras_total = models.DecimalField("extras", max_digits=10, decimal_places=2)
     tax = models.DecimalField("impuestos", max_digits=10, decimal_places=2)
@@ -69,7 +69,8 @@ class Booking(models.Model):
         ]
 
     def __str__(self) -> str:
-        return f"{self.code} · {self.guest_name}"
+        # Sin el nombre: este texto queda en el historial del panel aunque se borren los datos.
+        return self.code
 
     def get_absolute_url(self) -> str:
         return reverse("bookings:detail", kwargs={"token": self.token})
@@ -109,8 +110,31 @@ class BookingExtra(models.Model):
         return self.name
 
 
+class Closure(models.Model):
+    """Días en que una habitación no se vende: una reparación, una limpieza a fondo."""
+
+    unit = models.ForeignKey(RoomUnit, on_delete=models.PROTECT, verbose_name="habitación")
+    starts_on = models.DateField("primera noche")
+    ends_on = models.DateField("última noche")
+    reason = models.CharField("motivo", max_length=120)
+    created_at = models.DateTimeField("creado", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "cierre"
+        verbose_name_plural = "cierres por mantenimiento"
+        ordering: ClassVar = ["-starts_on"]
+        constraints: ClassVar = [
+            models.CheckConstraint(
+                condition=Q(ends_on__gte=F("starts_on")), name="closure_dates_in_order"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.unit} · {self.reason}"
+
+
 class BookedNight(models.Model):
-    """Una noche ocupada de una habitación.
+    """Una noche ocupada de una habitación, por una reserva o por un cierre.
 
     Una fila por noche permite que un simple índice único impida la doble venta, en SQLite y en
     PostgreSQL, sin bloqueos ni comprobaciones previas que fallen cuando dos personas reservan a
@@ -119,13 +143,23 @@ class BookedNight(models.Model):
 
     unit = models.ForeignKey(RoomUnit, on_delete=models.PROTECT, related_name="booked_nights")
     night = models.DateField("noche", db_index=True)
-    booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name="booked_nights")
+    booking = models.ForeignKey(
+        Booking, on_delete=models.CASCADE, null=True, related_name="booked_nights"
+    )
+    closure = models.ForeignKey(
+        Closure, on_delete=models.CASCADE, null=True, related_name="booked_nights"
+    )
 
     class Meta:
         verbose_name = "noche ocupada"
         verbose_name_plural = "noches ocupadas"
         constraints: ClassVar = [
             models.UniqueConstraint(fields=["unit", "night"], name="one_booking_per_unit_night"),
+            models.CheckConstraint(
+                condition=Q(booking__isnull=False, closure__isnull=True)
+                | Q(booking__isnull=True, closure__isnull=False),
+                name="night_has_one_owner",
+            ),
         ]
 
     def __str__(self) -> str:

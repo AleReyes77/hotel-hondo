@@ -36,7 +36,9 @@ def throttle(scope: str, limit: int, seconds: int, method: str = "POST") -> Call
             except ValueError:  # la clave venció entre las dos llamadas
                 count = 1
             if count > limit:
-                message = "Demasiados intentos seguidos. Espera un minuto y vuelve a probar."
+                minutes = max(1, round(seconds / 60))
+                wait = "un minuto" if minutes == 1 else f"{minutes} minutos"
+                message = f"Demasiados intentos seguidos. Espera {wait} y vuelve a probar."
                 response: HttpResponse
                 if request.headers.get("Accept", "").startswith("application/json"):
                     response = JsonResponse({"errors": {"__all__": [message]}}, status=429)

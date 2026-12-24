@@ -1,0 +1,27 @@
+{% extends "admin/base_site.html" %}
+{% load static admin_urls %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'admin/css/forms.css' %}"><link rel="stylesheet" href="{% static 'css/panel.css' %}">{% endblock %}
+{% block breadcrumbs %}
+<nav aria-label="Ruta"><ol class="breadcrumbs">
+  <li><a href="{% url 'admin:index' %}">Inicio</a></li>
+  <li><a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a></li>
+  <li aria-current="page">{{ title }}</li>
+</ol></nav>
+{% endblock %}
+{% block content %}
+<form class="desk" method="post" novalidate>
+  {% csrf_token %}
+  {% if note %}<p class="help">{{ note }}</p>{% endif %}
+  {{ form.non_field_errors }}
+  <fieldset class="module aligned">
+    {% for field in form.visible_fields %}
+    <div class="form-row{% if field.errors %} errors{% endif %}">
+      {{ field.errors }}
+      <div class="flex-container">{{ field.label_tag }}{{ field }}</div>
+    </div>
+    {% endfor %}
+  </fieldset>
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  <div class="submit-row"><input class="default" type="submit" value="{{ button }}"></div>
+</form>
+{% endblock %}

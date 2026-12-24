@@ -3,12 +3,15 @@
   <table>
     <caption>Próximos {{ summary.days }} días</caption>
     <tbody>
+      <tr><th scope="row">Llegadas de hoy</th><td>{{ summary.arrivals_today }}</td></tr>
       <tr><th scope="row">Ocupación</th><td>{{ summary.occupancy|floatformat:0 }} %</td></tr>
+      {% if sees_money %}
       <tr><th scope="row">Ingreso por alojamiento, sin impuestos</th><td>US${{ summary.revenue|floatformat:"0g" }}</td></tr>
       <tr><th scope="row">Precio medio por noche vendida (ADR)</th><td>US${{ summary.average_rate|floatformat:0 }}</td></tr>
       <tr><th scope="row">Ingreso por habitación disponible (RevPAR)</th><td>US${{ summary.revenue_per_room|floatformat:0 }}</td></tr>
-      <tr><th scope="row">Llegadas de hoy</th><td>{{ summary.arrivals_today }}</td></tr>
       <tr><th scope="row">Comisión que se habría llevado un portal, en todas las reservas futuras</th><td>US${{ summary.saved_commission|floatformat:"0g" }}</td></tr>
+      {% endif %}
     </tbody>
   </table>
+  {% if sees_bookings %}<p><a class="button" href="{% url 'admin:bookings_board' %}">Ver el cuadro de ocupación</a></p>{% endif %}
 </div>
