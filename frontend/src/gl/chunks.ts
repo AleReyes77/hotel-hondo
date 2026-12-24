@@ -17,17 +17,31 @@ vec3 fog(vec3 color, vec3 world, float amount){
   return mix(color, water(uSink - world.y), 1. - exp(-dist * amount));
 }`;
 
+/** El mar filmado: un video con dos tomas apiladas, 528 filas de olas y 624 de sol visto desde abajo. */
+export const SEA = /* glsl */ `
+uniform sampler2D uSea;
+vec3 waves(float x, float row){ return texture2D(uSea, vec2(x, clamp(row, 2., 525.) / 1152.)).rgb; }
+vec3 sunlit(float x, float row){ return texture2D(uSea, vec2(x, (528. + clamp(row, 3., 621.)) / 1152.)).rgb; }
+/* Cuánto se aparta el agua filmada de su tono medio a esa altura: rayos, burbujas y sombras reales,
+   que se aplican sobre el color que toca a cada profundidad. */
+vec3 play(vec3 color, vec3 filmed, float row, float amount){
+  vec3 light = filmed / mix(vec3(.62, .90, .93), vec3(.21, .61, .70), pow(clamp(row / 624., 0., 1.), .8));
+  color *= mix(vec3(1.), light, amount);
+  /* Lo que pasa de blanco se reparte entre los canales: el sol quema, no tiñe. */
+  return min(color + max(max(color.g, color.b) - .92, 0.) * .8, 1.);
+}`;
+
+/** Borde de una foto recortada, afilado al tamaño real del píxel: ni sierra ni halo. */
+export const TRIM = /* glsl */ `
+uniform float uEdge;
+float trim(float alpha){
+  float cut = (alpha - .45) / max(fwidth(alpha), .02) + .5;
+  if (cut < uEdge) discard;
+  return clamp(cut, 0., 1.);
+}`;
+
+/** Luz ondulada sobre la torre: dos redes de líneas que se cruzan. */
 export const CAUSTIC = /* glsl */ `
-float caustic(vec2 p, float t){
-  vec2 q = p; float v = 0.;
-  for (int i = 0; i < 3; i++){
-    float k = float(i) + 1.;
-    q = p + vec2(cos(t * (.6 / k) - q.x) + sin(t * .7 + q.y), sin(t * (.5 / k) - q.y) + cos(t * .6 + q.x));
-    v += 1. / length(vec2(p.x / (sin(q.x + t) + 1e-3), p.y / (cos(q.y + t) + 1e-3)));
-  }
-  return clamp(pow(abs(1.1 - pow(v * .12, 1.2)), 6.), 0., 1.);
-}
-/* Más barata: dos redes de líneas onduladas que se cruzan. */
 float net(vec2 p, float t){
   vec2 a = p + vec2(sin(p.y * 1.3 + t), cos(p.x * 1.1 - t * .8)) * .55;
   vec2 b = p * 1.35 + vec2(cos(p.y * .9 - t * .7), sin(p.x * 1.4 + t * .9)) * .6;

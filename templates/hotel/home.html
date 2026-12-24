@@ -5,7 +5,10 @@
 
 {% block backdrop %}
 <div class="backdrop" aria-hidden="true"></div>
-<canvas class="sea" data-sea aria-hidden="true"></canvas>
+<canvas class="sea" data-sea aria-hidden="true"
+  data-sea-still="{% static 'video/mar.webp' %}" data-sea-webm="{% static 'video/mar.webm' %}" data-sea-mp4="{% static 'video/mar.mp4' %}"
+  data-jellies-still="{% static 'video/medusas.webp' %}" data-jellies-webm="{% static 'video/medusas.webm' %}" data-jellies-mp4="{% static 'video/medusas.mp4' %}"
+  data-fish="{% static 'img/peces.webp' %}" data-manta="{% static 'img/manta.webp' %}"></canvas>
 <div class="loader" data-loader aria-hidden="true">
   <div class="loader__word">{% include "partials/wordmark.html" %}<div class="loader__water">{% include "partials/wordmark.html" %}</div></div>
   <p class="loader__count"><span data-loader-count>0</span> %</p>
@@ -22,6 +25,7 @@
 {% block content %}
 <section class="hero" id="superficie" data-hero data-depth="0" data-depth-end="1.5" data-ink="dark">
   <div class="hero__stage">
+    <img class="hero__sea" src="{% static 'video/mar.webp' %}" width="1280" height="1152" alt="El mar visto a ras de agua: olas arriba y el sol entrando bajo la superficie" loading="lazy">
     <h1 class="hero__title"><span class="visually-hidden">Hotel Hondo</span>{% include "partials/wordmark.html" %}</h1>
     <div class="hero__copy" data-hero-copy>
       <p class="hero__lead">Catorce habitaciones entre 8 y 20 metros bajo el mar, frente a Little Corn Island, en el Caribe de Nicaragua.</p>

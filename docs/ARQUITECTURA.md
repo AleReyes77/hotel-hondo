@@ -24,9 +24,11 @@ frontend/src/lib/  Cálculos puros y probados: profundidad, color del agua, fech
 
 **La profundidad manda.** Cada sección declara sus metros en el HTML (`data-depth`). Con eso se calculan el color del agua, la cámara, el ancho de las letras y el profundímetro.
 
-**Todo tiene un plan B.** Sin WebGL quedan el degradado y las fotos. Sin JavaScript funcionan la lectura y la reserva, con campos de fecha normales. Con «reducir movimiento» no hay zoom, partículas en marcha ni video automático.
+**Todo tiene un plan B.** Sin WebGL quedan una foto fija del mar en la portada, el degradado y las demás fotos. Sin JavaScript funcionan la lectura y la reserva, con campos de fecha normales. Con «reducir movimiento» no hay zoom, partículas en marcha ni video automático.
 
-**Fluidez.** La escena mide su propio ritmo y ajusta la resolución, no el contenido. Lo que no se ve no se dibuja, y los shaders se compilan durante la carga. En pantallas táctiles los títulos se comprimen con transformaciones, porque cambiar el ancho de la letra obliga a recalcular la página en cada cuadro.
+**Un mar filmado.** Las olas y la luz de la portada son una sola grabación en bucle (`static/video/mar`): arriba, el mar a ras de agua; abajo, el sol visto desde el fondo. El shader las une en la línea del agua y las tiñe según la profundidad. Cada medusa es una celda de otro video. Los peces y la mantarraya son fotos recortadas sobre cuerpos curvos que nadan. `footage.ts` muestra primero un cuadro fijo, pone el video cuando ya corre y lo detiene cuando deja de verse.
+
+**Fluidez.** La escena mide su propio ritmo y ajusta la resolución, no el contenido; si aun así no alcanza, detiene las grabaciones en su último cuadro. Lo que no se ve no se dibuja, y los shaders se compilan durante la carga. En pantallas táctiles los títulos se comprimen con transformaciones, porque cambiar el ancho de la letra obliga a recalcular la página en cada cuadro.
 
 ## Seguridad
 

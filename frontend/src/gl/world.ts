@@ -4,9 +4,18 @@ import {
 import { calm, clamp, damp, lerp } from "../lib/env.ts";
 import { waterTable } from "../lib/water.ts";
 import { createBackdrop, type Shared } from "./backdrop.ts";
+import { createFootage, loadPicture, type Reel } from "./footage.ts";
 import { createHero } from "./hero.ts";
 import { createDrift, createFish, createJellies, createManta, createSeabed } from "./life.ts";
 import { createTower, EYE_OFFSET, POD_ORBIT, type PodSpec } from "./tower.ts";
+
+/** Lo filmado que usa la escena; las direcciones las pone la plantilla. */
+export interface Footages {
+  sea: Reel;
+  jellies: Reel;
+  fish: string;
+  manta: string;
+}
 
 export interface World {
   setDepth(depth: number): void;
@@ -59,10 +68,15 @@ function shots(pods: readonly { depth: number; angle: number }[], upright: boole
   ].sort((a, b) => a.depth - b.depth);
 }
 
-export function createWorld(canvas: HTMLCanvasElement, pods: readonly PodSpec[]): World {
+export async function createWorld(canvas: HTMLCanvasElement, pods: readonly PodSpec[], footages: Footages): Promise<World> {
+  const sea = createFootage(footages.sea);
+  const swarm = createFootage(footages.jellies);
+  const [skins, hide] = await Promise.all([loadPicture(footages.fish, true), loadPicture(footages.manta, true), sea.still, swarm.still]);
+  const antialias = devicePixelRatio < 2;
   const renderer = new WebGLRenderer({
-    canvas, antialias: devicePixelRatio < 2, alpha: false, stencil: false, powerPreference: "high-performance",
+    canvas, antialias, alpha: false, stencil: false, powerPreference: "high-performance",
   });
+  skins.anisotropy = hide.anisotropy = 4;
   const small = Math.min(innerWidth, innerHeight) < 600;
   const scene = new Scene();
   const camera = new PerspectiveCamera(36, 1, 0.3, 90);
@@ -74,15 +88,15 @@ export function createWorld(canvas: HTMLCanvasElement, pods: readonly PodSpec[])
 
   const shared: Shared = {
     uTime: { value: 0 }, uDepth: { value: 0 }, uAspect: { value: 1 }, uTan: { value: 0.3 }, uPixel: { value: 1 },
-    uSink: { value: 0 }, uVeil: { value: 0 },
-    uWater: { value: table }, uPointer: { value: new Vector2() }, uRay: { value: new Vector3(0, 0, -1) },
+    uEdge: { value: antialias ? 0.15 : 0.5 }, uSink: { value: 0 }, uVeil: { value: 0 },
+    uWater: { value: table }, uSea: sea.uniform, uPointer: { value: new Vector2() }, uRay: { value: new Vector3(0, 0, -1) },
   };
 
   const tower = createTower(shared, pods);
   const hero = createHero(shared);
-  const fish = createFish(shared, small ? 192 : 384);
-  const manta = createManta(shared);
-  const jellies = createJellies(shared, small ? 7 : 11);
+  const fish = createFish(shared, small ? 192 : 384, skins);
+  const manta = createManta(shared, hide);
+  const jellies = createJellies(shared, small ? 8 : 12, swarm.uniform, shots(tower.pods, false, 0.3, 1.6).at(-1)!.angle);
   const seabed = createSeabed(shared);
   scene.add(createBackdrop(shared), tower.group, fish, manta, jellies, seabed, createDrift(shared, small ? 420 : 900), hero.mesh);
 
@@ -100,6 +114,11 @@ export function createWorld(canvas: HTMLCanvasElement, pods: readonly PodSpec[])
   const best = Math.min(devicePixelRatio, small ? 1.75 : 1.5);
   let quality = Math.min(best, 1.25);
   let samples: number[] = [];
+  let steady = 0;
+  let patience = 4;
+  let raised = false;
+  /** Si con menos píxeles tampoco alcanza, las grabaciones se detienen en su último cuadro: mejor quietas que a tirones. */
+  let film = true;
 
   function resize(): void {
     const box = canvas.getBoundingClientRect();
@@ -123,16 +142,33 @@ export function createWorld(canvas: HTMLCanvasElement, pods: readonly PodSpec[])
     shared.uPixel!.value = (quality * height) / 900;
   }
 
+  /** Baja pronto y sube con paciencia. Si una subida no aguanta, la siguiente espera el doble: así no oscila. */
   function tune(dt: number): void {
     if (dt > 0.2) return; // la pestaña estuvo oculta
     samples.push(dt);
     if (samples.length < 50) return;
     const middle = samples.sort((a, b) => a - b)[25]!;
     samples = [];
-    const next = middle > 1 / 48 ? quality * 0.84 : middle < 1 / 58 && quality < best ? quality * 1.06 : quality;
-    const bounded = clamp(next, 0.6, best);
-    if (Math.abs(bounded - quality) < 0.02) return;
-    quality = bounded;
+    if (middle > 1 / 48) {
+      if (middle > 1 / 40 && quality < best * 0.6) film = false;
+      if (raised) patience = Math.min(patience * 2, 64);
+      raised = false;
+      steady = 0;
+      setQuality(quality * 0.84);
+    } else if (middle < 1 / 58 && quality < best) {
+      if (++steady < patience) return;
+      raised = true;
+      steady = 0;
+      setQuality(quality * 1.12);
+    } else {
+      steady = 0;
+    }
+  }
+
+  function setQuality(value: number): void {
+    const next = clamp(value, 0.6, best);
+    if (Math.abs(next - quality) < 0.02) return;
+    quality = next;
     applyQuality();
   }
 
@@ -170,6 +206,9 @@ export function createWorld(canvas: HTMLCanvasElement, pods: readonly PodSpec[])
     },
     setPaused(value) {
       paused = value;
+      if (!value) return;
+      sea.play(false);
+      swarm.play(false);
     },
     flip: tower.flip,
     resize,
@@ -189,6 +228,8 @@ export function createWorld(canvas: HTMLCanvasElement, pods: readonly PodSpec[])
     },
     frame(dt) {
       if (paused) return;
+      // Cambiar el tamaño borra el lienzo: va antes de dibujar, nunca después, o se ve un cuadro en blanco.
+      tune(dt);
       const step = Math.min(dt, 0.05);
       if (!calm) shared.uTime!.value += step;
       depth = damp(depth, goal, 7, step);
@@ -200,11 +241,13 @@ export function createWorld(canvas: HTMLCanvasElement, pods: readonly PodSpec[])
       manta.visible = depth > 18;
       jellies.visible = depth > 20;
       seabed.visible = depth > 19;
+      // Cada video corre solo mientras se ve.
+      sea.play(film && depth < 12);
+      swarm.play(film && jellies.visible);
       tower.group.visible = (shared.uSink!.value as number) < 7;
       tower.update(step, depth);
       aim();
       renderer.render(scene, camera);
-      tune(dt);
     },
     get quality() {
       return quality;

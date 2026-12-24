@@ -1,4 +1,4 @@
-import type { World } from "./gl/world.ts";
+import type { Footages, World } from "./gl/world.ts";
 import type { PodSpec } from "./gl/tower.ts";
 import { depthAt, measure, type Point } from "./lib/depth.ts";
 import { $, $$, calm, clamp, fine, wide } from "./lib/env.ts";
@@ -38,6 +38,13 @@ const podSpecs = (): PodSpec[] =>
     slug: dataset.room!, depth: Number(dataset.depth), outside: dataset.bed!, inside: dataset.view!,
   }));
 
+const footages = ({ dataset: d }: HTMLElement): Footages => ({
+  sea: { still: d.seaStill!, webm: d.seaWebm!, mp4: d.seaMp4! },
+  jellies: { still: d.jelliesStill!, webm: d.jelliesWebm!, mp4: d.jelliesMp4! },
+  fish: d.fish!,
+  manta: d.manta!,
+});
+
 export async function startHome(onDepth: (depth: number) => void): Promise<void> {
   const loader = createLoader();
   loader.step(25);
@@ -51,7 +58,7 @@ export async function startHome(onDepth: (depth: number) => void): Promise<void>
     const { createWorld } = await import("./gl/world.ts");
     loader.step(70);
     await document.fonts.ready;
-    world = createWorld(canvas, podSpecs());
+    world = await createWorld(canvas, podSpecs(), footages(canvas));
     world.setHero(calm ? 0 : clamp(scrollY / innerHeight));
     await world.warm();
     world.frame(0.016);
@@ -104,6 +111,7 @@ export async function startHome(onDepth: (depth: number) => void): Promise<void>
     if (fine) addEventListener("pointermove", (e) => active.setPointer((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), { passive: true });
     canvas.addEventListener("webglcontextlost", (event) => {
       event.preventDefault();
+      active.setPaused(true);
       world = null;
       painted = -1;
       root.classList.add("no-gl");

@@ -1,9 +1,10 @@
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh,
-  Matrix4, Mesh, PlaneGeometry, Points, ShaderMaterial, SphereGeometry,
+  AdditiveBlending, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, Group, InstancedBufferAttribute,
+  InstancedMesh, Matrix4, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, Points, ShaderMaterial,
+  ZeroFactor, type IUniform, type Texture,
 } from "three";
 import type { Shared } from "./backdrop.ts";
-import { NOISE, WATER } from "./chunks.ts";
+import { NOISE, TRIM, WATER } from "./chunks.ts";
 
 /** Generador con semilla: la escena es la misma en cada visita. */
 function seeded(seed: number): () => number {
@@ -15,61 +16,72 @@ function seeded(seed: number): () => number {
 
 /* ---------------------------------------------------------------------------- Peces */
 
-/** Un pez de pocas caras: anillos elípticos de la nariz a la cola y una aleta plana. */
+/** Fotos recortadas: el suavizado de bordes sale de la transparencia, y el lienzo sigue siendo opaco. */
+const CUTOUT = {
+  alphaToCoverage: true,
+  blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor,
+} as const;
+
+/** Cuerpo de lente: dos caras que se inflan en el lomo y se juntan en las aletas. La foto pone el resto. */
 function fishGeometry(): BufferGeometry {
-  const rings = [[0.5, 0.01], [0.38, 0.085], [0.18, 0.125], [-0.05, 0.12], [-0.26, 0.07], [-0.4, 0.028]] as const;
-  const sides = 6;
+  const columns = 12, rows = 6;
   const position: number[] = [];
   const index: number[] = [];
-  for (const [x, r] of rings) {
-    for (let s = 0; s < sides; s++) {
-      const a = (s / sides) * Math.PI * 2;
-      position.push(x, Math.sin(a) * r, Math.cos(a) * r * 0.42);
+  for (const side of [1, -1]) {
+    const start = position.length / 3;
+    for (let r = 0; r <= rows; r++) for (let c = 0; c <= columns; c++) position.push(c / columns - 0.5, r / rows / 2 - 0.25, side);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < columns; c++) {
+        const a = start + r * (columns + 1) + c, b = a + 1, d = a + columns + 1, e = d + 1;
+        if (side > 0) index.push(a, b, e, a, e, d);
+        else index.push(a, e, b, a, d, e);
+      }
     }
   }
-  for (let i = 0; i < rings.length - 1; i++) {
-    for (let s = 0; s < sides; s++) {
-      const a = i * sides + s, b = i * sides + ((s + 1) % sides), c = a + sides, d = b + sides;
-      index.push(a, c, b, b, c, d);
-    }
-  }
-  const tail = position.length / 3;
-  position.push(-0.38, 0, 0, -0.6, 0.13, 0, -0.53, 0, 0, -0.6, -0.13, 0);
-  index.push(tail, tail + 1, tail + 2, tail, tail + 2, tail + 3);
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(new Float32Array(position), 3));
   geometry.setIndex(index);
-  geometry.computeVertexNormals();
   return geometry;
 }
 
-export function createFish(shared: Shared, count: number): InstancedMesh {
+/** Los peces de static/img/peces.webp: celda, tamaño en metros y medio alto del cuerpo dentro de la celda. */
+const JACKS = [[0, 1.05, 0.15], [1, 1.1, 0.17], [2, 0.95, 0.13], [3, 0.9, 0.15]] as const;
+const BARRACUDAS = [[4, 1.75, 0.055], [5, 1.9, 0.055], [6, 1.65, 0.055]] as const;
+const SURGEON = [7, 0.62, 0.2] as const;
+
+export function createFish(shared: Shared, count: number, skins: Texture): InstancedMesh {
   const random = seeded(7);
   /* centro y (profundidad), radio de la ronda, velocidad, fase */
-  const schools = [[-4.5, 7.5, 0.16, 0], [-9.5, 8.5, -0.12, 2], [-13.2, 7.2, 0.13, 4.2], [-17.2, 9, -0.1, 1.2], [-3, 13, 0.1, 3.4], [-1.3, 7.6, 0.15, -1]];
+  const schools = [[-4.5, 7.5, 0.16, 0], [-9.5, 8.5, -0.12, 2], [-13.2, 7.2, 0.13, 4.2], [-17.2, 9, -0.1, 1.2], [-3, 13, 0.1, 3.4], [-0.75, 7.6, 0.15, -1]];
   const geometry = fishGeometry();
   const school = new Float32Array(count * 4);
   const offset = new Float32Array(count * 4);
+  const skin = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
-    const [y, radius, speed, phase] = schools[i % schools.length]! as [number, number, number, number];
-    // El último grupo no va en cardumen: rodea la torre entera y se ve por las ventanas de la portada.
+    const group = Math.min(i % (schools.length + 2), schools.length - 1);
+    const [y, radius, speed, phase] = schools[group]! as [number, number, number, number];
+    // El último grupo es el mayor y no va en cardumen: rodea la torre y se ve por las ventanas de la portada.
     const loose = phase < 0;
     school.set([y, radius, speed, loose ? random() * Math.PI * 2 : phase], i * 4);
-    const spread = Math.cbrt(random()) * 2;
+    const spread = Math.cbrt(random()) * 2.3;
     const a = random() * Math.PI * 2, b = Math.acos(2 * random() - 1);
     offset.set([Math.sin(b) * Math.cos(a) * spread, Math.cos(b) * spread * (loose ? 0.3 : 0.6), Math.sin(b) * Math.sin(a) * spread, random()], i * 4);
+    const kind = group === 1 ? BARRACUDAS : JACKS;
+    skin.set(loose && random() < 0.3 ? SURGEON : kind[Math.floor(random() * kind.length)]!, i * 3);
   }
   geometry.setAttribute("aSchool", new InstancedBufferAttribute(school, 4));
   geometry.setAttribute("aOffset", new InstancedBufferAttribute(offset, 4));
+  geometry.setAttribute("aSkin", new InstancedBufferAttribute(skin, 3));
 
   const material = new ShaderMaterial({
-    uniforms: shared,
-    side: DoubleSide,
+    uniforms: { ...shared, uSkins: { value: skins } },
+    ...CUTOUT,
     vertexShader: /* glsl */ `
       attribute vec4 aSchool, aOffset;
+      attribute vec3 aSkin;
       uniform float uTime, uDepth, uAspect;
       uniform vec3 uRay;
-      varying vec3 vWorld, vNormalW; varying float vFlash, vUp, vShade;
+      varying vec3 vWorld; varying vec2 vSkin; varying float vFlash, vLit, vShade;
       vec3 path(float t){
         float a = t * aSchool.z + aSchool.w + aOffset.x * .16;
         float r = aSchool.y + aOffset.z + sin(t * .31 + aOffset.w * 9.) * .35;
@@ -87,27 +99,36 @@ export function createFish(shared: Shared, count: number): InstancedMesh {
         vec3 f = normalize(next - path(uTime));
         vec3 s = normalize(cross(f, vec3(0., 1., 0.))), u = cross(s, f);
         vec3 p = position;
-        p.z += sin(p.x * 5. - uTime * 11. - aOffset.w * 40.) * .075 * smoothstep(.35, -.6, p.x);
-        float size = .5 + aOffset.w * .38;
-        vec3 world = here + (f * p.x + u * p.y + s * p.z) * size;
-        vNormalW = f * normal.x + u * normal.y + s * normal.z;
-        vWorld = world; vUp = p.y * 8.;
+        /* El grosor: máximo tras la cabeza, cero en la cola y en las aletas. */
+        float along = clamp((.5 - p.x) / .7, 0., 1.), across = clamp(p.y / aSkin.z, -1., 1.);
+        p.z *= aSkin.z * .42 * pow(max(sin(3.1416 * pow(along, .62)), 0.), .7) * sqrt(max(1. - across * across, 0.));
+        /* Nado: una onda recorre el cuerpo y crece hacia la cola. */
+        float tail = smoothstep(.4, -.5, p.x), beat = uTime * (8.5 - aSkin.y * 1.8) + aOffset.w * 40.;
+        p.z += sin(p.x * 5.5 + beat) * .085 * tail * tail - sin(beat + 1.) * .012;
+        float size = aSkin.y * (.78 + aOffset.w * .4);
+        vWorld = here + (f * p.x + u * p.y + s * p.z) * size;
+        vec2 cell = vec2(mod(aSkin.x, 2.), floor(aSkin.x * .5));
+        vSkin = (cell * vec2(2., 1.) + vec2((.5 - position.x) * 2., .5 - position.y * 2.)) * .25;
+        /* Lomo a la luz, vientre en sombra, y el destello de un costado al girar. */
+        vLit = .86 + across * .16;
         vFlash = smoothstep(.93, 1., sin(uTime * .8 + aOffset.w * 50. + aOffset.x * 2.));
-        gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
+        gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.);
         /* Del lado del texto de cada habitación, los peces pasan en penumbra. */
         vShade = smoothstep(.25, -.45, gl_Position.x / gl_Position.w) * smoothstep(6.8, 8., uDepth) * step(1., uAspect);
       }`,
     fragmentShader: /* glsl */ `
-      varying vec3 vWorld, vNormalW; varying float vFlash, vUp, vShade;
-      ${WATER}
+      uniform sampler2D uSkins;
+      varying vec3 vWorld; varying vec2 vSkin; varying float vFlash, vLit, vShade;
+      ${WATER}${TRIM}
       void main(){
+        vec4 skin = texture2D(uSkins, vSkin);
+        float cut = trim(skin.a);
         float depth = -vWorld.y;
         vec3 tint = water(max(depth * .6 - 1., 0.));
-        vec3 back = tint * .38, belly = tint * 1.15 + .12;
-        vec3 color = mix(belly, back, smoothstep(-.35, .55, vUp));
-        color += vFlash * vec3(.7, .85, .85) * .7 * (1. - vShade);
+        vec3 color = skin.rgb * (tint * 1.05 + .36) * vLit;
+        color += skin.rgb * vFlash * .55 * (1. - vShade);
         color = mix(color, water(depth + 5.), vShade * .72);
-        gl_FragColor = vec4(fog(color, vWorld, .042), 1.);
+        gl_FragColor = vec4(fog(color, vWorld, .042), cut);
       }`,
   });
   const mesh = new InstancedMesh(geometry, material, count);
@@ -117,149 +138,144 @@ export function createFish(shared: Shared, count: number): InstancedMesh {
 
 /* ---------------------------------------------------------------------------- Manta */
 
-export function createManta(shared: Shared): Mesh {
-  const geometry = new PlaneGeometry(2, 1, 44, 18);
-  const p = geometry.attributes.position as BufferAttribute;
-  for (let i = 0; i < p.count; i++) {
-    const span = p.getX(i), chord = p.getY(i) + 0.5; // 0 = cola, 1 = cabeza
-    const s = Math.abs(span);
-    const front = 0.62 - s ** 1.35 * 0.62 + (s < 0.16 ? Math.cos((s / 0.16) * Math.PI * 0.5) * 0.1 : 0);
-    const back = -0.5 + s ** 0.75 * 0.36;
-    const z = back + (front - back) * chord;
-    const body = Math.exp(-((s * 4.2) ** 2)) * 0.13 * Math.sin(chord * Math.PI);
-    p.setXYZ(i, span * 1.75, body, z * 1.15);
+/** Lámina de la mantarraya, en metros: la silueta la recorta la foto (static/img/manta.webp) y la cola es un hilo aparte. */
+function mantaGeometry(): BufferGeometry {
+  const columns = 48, rows = 20, half = 1.75, metre = half / 372; // 372 píxeles de la celda = media envergadura
+  const position: number[] = [], cell: number[] = [], index: number[] = [];
+  for (let r = 0; r <= rows; r++) {
+    for (let c = 0; c <= columns; c++) {
+      const x = (c / columns - 0.5) * 768, y = (r / rows) * 512;
+      const body = Math.exp(-((x / 95) ** 2)) * Math.max(0, Math.sin(((y - 60) / 420) * Math.PI)) * 0.13;
+      position.push(x * metre, body, (300 - y) * metre);
+      cell.push(x / 768, y / 512);
+    }
   }
-  geometry.computeVertexNormals();
+  const across = columns + 1;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < columns; c++) {
+      const p = r * across + c;
+      index.push(p, p + 1, p + across + 1, p, p + across + 1, p + across);
+    }
+  }
+  const tail = position.length / 3, joints = 8;
+  for (let i = 0; i <= joints; i++) {
+    const t = i / joints;
+    for (const side of [-1, 1]) {
+      position.push(side * 0.028 * (1 - t * 0.85), 0, (300 - 466) * metre - t * 2.1);
+      cell.push(0, 0.6); // la piel oscura del centro
+    }
+    if (i < joints) index.push(tail + i * 2, tail + i * 2 + 1, tail + i * 2 + 3, tail + i * 2, tail + i * 2 + 3, tail + i * 2 + 2);
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(new Float32Array(position), 3));
+  geometry.setAttribute("aCell", new BufferAttribute(new Float32Array(cell), 2));
+  geometry.setIndex(index);
+  return geometry;
+}
+
+export function createManta(shared: Shared, skin: Texture): Mesh {
   const material = new ShaderMaterial({
-    uniforms: shared,
+    uniforms: { ...shared, uSkin: { value: skin } },
     side: DoubleSide,
+    ...CUTOUT,
     vertexShader: /* glsl */ `
+      attribute vec2 aCell;
       uniform float uTime;
-      varying vec3 vWorld, vNormalW, vLocal;
+      varying vec3 vWorld; varying vec2 vCell; varying float vLift;
       void main(){
         vec3 p = position; float s = abs(p.x) / 1.75;
         float beat = uTime * 1.25;
         p.y += sin(beat - s * 1.5) * pow(s, 1.7) * .75 + sin(beat) * -.08;
+        p.y += sin(beat * .8 + p.z) * .12 * smoothstep(-.8, -2.6, p.z);
         p.x *= 1. - pow(s, 2.) * .10 * (1. + sin(beat));
-        vLocal = position;
+        vLift = cos(beat - s * 1.5) * s;
+        vCell = aCell;
         float a = uTime * .085 + 1.1;
         vec3 center = vec3(cos(a) * 8.6, -25.4 + sin(uTime * .13) * 1.2, sin(a) * 8.6);
         vec3 f = vec3(-sin(a), .06 * cos(uTime * .13), cos(a));
         vec3 side = normalize(cross(vec3(0., 1., 0.), f)); vec3 up = cross(f, side);
         float roll = .38; vec3 r = side * cos(roll) + up * sin(roll); vec3 u = up * cos(roll) - side * sin(roll);
-        vec3 world = center + (r * p.x + u * p.y + f * p.z) * 1.7;
-        vNormalW = r * normal.x + u * normal.y + f * normal.z; vWorld = world;
-        gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
+        vWorld = center + (r * p.x + u * p.y + f * p.z) * 1.7;
+        gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.);
       }`,
     fragmentShader: /* glsl */ `
-      varying vec3 vWorld, vNormalW, vLocal;
-      ${NOISE}${WATER}
+      uniform sampler2D uSkin;
+      varying vec3 vWorld; varying vec2 vCell; varying float vLift;
+      ${WATER}${TRIM}
       void main(){
-        vec3 n = normalize(vNormalW);
-        bool above = (dot(n, cameraPosition - vWorld) > 0.) == (n.y > 0.);
-        vec3 tint = water(9.);
-        float edge = smoothstep(.55, .95, abs(vLocal.x) / 1.75);
-        vec3 top = tint * (.20 + .5 * max(abs(n.y), 0.)) + tint * .5 * smoothstep(.12, .3, abs(vLocal.x)) * smoothstep(.5, .3, abs(vLocal.x)) * smoothstep(.05, .4, vLocal.z);
-        vec3 belly = mix(vec3(.62, .80, .86), tint * .3, edge) * (.75 + .25 * noise(vLocal.xz * 9.));
-        gl_FragColor = vec4(fog(above ? top : belly, vWorld, .034 + uVeil * .085), 1.);
+        /* Mitad de arriba de la imagen, el lomo; mitad de abajo, el vientre. */
+        bool above = gl_FrontFacing;
+        vec2 at = vec2(.5 + (above ? -vCell.x : vCell.x), (clamp(vCell.y, .004, .996) + (above ? 0. : 1.)) * .5);
+        vec4 skin = texture2D(uSkin, at);
+        float cut = trim(skin.a);
+        vec3 tint = water(8.);
+        vec3 back = tint * (.24 + .10 * vLift) + vec3(.55, .74, .82) * skin.r * .7;
+        vec3 belly = mix(tint * .2, vec3(.60, .79, .86), skin.r) * (.82 - .12 * vLift);
+        gl_FragColor = vec4(fog(above ? back : belly, vWorld, .034 + uVeil * .085), cut);
       }`,
   });
-  const mesh = new Mesh(geometry, material);
+  const mesh = new Mesh(mantaGeometry(), material);
   mesh.frustumCulled = false;
   return mesh;
 }
 
 /* ---------------------------------------------------------------------------- Medusas */
 
-export function createJellies(shared: Shared, count: number): Group {
+/** Medusas filmadas: cada una es una lámina que mira a la cámara, con una de las cuatro celdas del video. */
+export function createJellies(shared: Shared, count: number, film: IUniform<Texture>, finale: number): InstancedMesh {
   const random = seeded(21);
-  const group = new Group();
-  const data = new Float32Array(count * 4); // posición y tamaño
-  const tone = new Float32Array(count * 2); // fase y color
+  const place = new Float32Array(count * 4); // posición y alto en metros
+  const tone = new Float32Array(count * 3); // fase, celda y espejo
+  const tall = [2.5, 3.1, 2.3, 2.1];
   for (let i = 0; i < count; i++) {
+    const cell = i % 4;
     const a = (i / count) * Math.PI * 2 + random() * 0.8;
     const r = 5 + random() * 5.5;
-    data.set([Math.cos(a) * r, -27.5 - random() * 5.5, Math.sin(a) * r, 0.42 + random() * 0.55], i * 4);
-    tone.set([random() * 6.28, random()], i * 2);
+    place.set([Math.sin(a) * r, -27.5 - random() * 5.5, Math.cos(a) * r, tall[cell]! * (0.75 + random() * 0.6)], i * 4);
+    tone.set([random() * 6.28, cell, random() < 0.5 ? -1 : 1], i * 3);
+    // Las dos últimas esperan al fondo, a cada lado de la torre: en una pantalla angosta serían las únicas a la vista.
+    const last = count - i;
+    if (last > 2) continue;
+    const near = last === 1 ? 5.6 : 3.4, turn = finale + (last === 1 ? -0.2 : 0.42);
+    place.set([Math.sin(turn) * near, last === 1 ? -29.6 : -30.1, Math.cos(turn) * near, 2.1], i * 4);
   }
-  const common = {
-    uniforms: shared, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
-  } as const;
-  const drift = /* glsl */ `
-    attribute vec4 aPlace; attribute vec2 aTone; uniform float uTime;
-    varying vec3 vWorld; varying float vTone, vAlong;
-    float pulse(){ float t = fract(uTime * .22 + aTone.x); return smoothstep(0., .22, t) * smoothstep(1., .3, t); }
-    vec3 float_(){ return aPlace.xyz + vec3(sin(uTime * .11 + aTone.x) * .9, sin(uTime * .17 + aTone.x * 2.) * 1.1 + pulse() * .18, cos(uTime * .09 + aTone.x) * .9); }`;
-  const color = /* glsl */ `
-    vec3 tone(float t){ return t < .55 ? vec3(.36, .92, .90) : (t < .82 ? vec3(.50, .62, 1.) : vec3(1., .84, .36)); }`;
-
-  const bell = new SphereGeometry(1, 30, 16, 0, Math.PI * 2, 0, Math.PI * 0.56);
-  bell.setAttribute("aPlace", new InstancedBufferAttribute(data, 4));
-  bell.setAttribute("aTone", new InstancedBufferAttribute(tone, 2));
-  const bells = new InstancedMesh(bell, new ShaderMaterial({
-    ...common,
+  const geometry = new PlaneGeometry(320 / 448, 1);
+  geometry.setAttribute("aPlace", new InstancedBufferAttribute(place, 4));
+  geometry.setAttribute("aTone", new InstancedBufferAttribute(tone, 3));
+  const mesh = new InstancedMesh(geometry, new ShaderMaterial({
+    uniforms: { ...shared, uJelly: film },
+    transparent: true,
+    depthWrite: false,
+    side: DoubleSide,
+    /* La luz de la medusa se suma, y su cuerpo tapa un poco lo de atrás. */
+    blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
     vertexShader: /* glsl */ `
-      ${drift}
-      varying vec3 vNormalW; varying float vRib;
+      attribute vec4 aPlace; attribute vec3 aTone;
+      uniform float uTime;
+      varying vec3 vWorld; varying vec2 vCell;
       void main(){
-        vec3 p = position; float low = 1. - smoothstep(-.2, 1., p.y); float k = pulse();
-        p.xz *= 1. - k * .30 * low; p.y = p.y * (.74 + k * .16) - low * low * .06;
-        float a = atan(p.z, p.x); p.xz *= 1. + .035 * cos(a * 16.) * low;
-        vRib = cos(a * 16.); vAlong = low; vTone = aTone.y;
-        vNormalW = normalize(vec3(position.x, position.y * 1.3, position.z));
-        vWorld = float_() + p * aPlace.w;
+        float t = uTime + aTone.x * 20.;
+        vec3 center = aPlace.xyz + vec3(sin(t * .11) * .9, sin(t * .17) * 1.1, cos(t * .09) * .9);
+        float turn = sin(t * .13) * .22;
+        vec2 p = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * vec2(position.x * aTone.z, position.y) * aPlace.w;
+        vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+        vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+        vWorld = center + right * p.x + up * p.y;
+        vCell = vec2((aTone.y + clamp(uv.x, .004, .996)) * .25, 1. - uv.y);
         gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.);
       }`,
     fragmentShader: /* glsl */ `
-      varying vec3 vWorld, vNormalW; varying float vTone, vAlong, vRib;
-      ${color}
+      uniform sampler2D uJelly;
+      varying vec3 vWorld; varying vec2 vCell;
       void main(){
-        float rim = pow(1. - abs(dot(normalize(vNormalW), normalize(cameraPosition - vWorld))), 1.9);
-        float glow = rim * .62 + .07 + smoothstep(.55, 1., vRib) * vAlong * .16 + smoothstep(.88, 1., vAlong) * .35;
-        gl_FragColor = vec4(tone(vTone) * glow * exp(-distance(cameraPosition, vWorld) * .045), 1.);
+        vec3 light = max(texture2D(uJelly, vCell).rgb - .025, 0.) * vec3(.92, 1.05, 1.08);
+        float far = exp(-distance(cameraPosition, vWorld) * .05);
+        gl_FragColor = vec4(light * far * 1.25, max(light.r, max(light.g, light.b)) * far * .6);
       }`,
   }), count);
-
-  const threads = 9;
-  const ribbon = new PlaneGeometry(0.035, 1, 1, 26).translate(0, -0.5, 0);
-  const place = new Float32Array(count * threads * 4), tones = new Float32Array(count * threads * 2), root = new Float32Array(count * threads * 2);
-  for (let i = 0; i < count * threads; i++) {
-    const jelly = Math.floor(i / threads);
-    place.set(data.subarray(jelly * 4, jelly * 4 + 4), i * 4);
-    tones.set(tone.subarray(jelly * 2, jelly * 2 + 2), i * 2);
-    root.set([((i % threads) / threads) * Math.PI * 2, 2.2 + random() * 2.6], i * 2);
-  }
-  ribbon.setAttribute("aPlace", new InstancedBufferAttribute(place, 4));
-  ribbon.setAttribute("aTone", new InstancedBufferAttribute(tones, 2));
-  ribbon.setAttribute("aRoot", new InstancedBufferAttribute(root, 2));
-  const ribbons = new InstancedMesh(ribbon, new ShaderMaterial({
-    ...common,
-    vertexShader: /* glsl */ `
-      ${drift}
-      attribute vec2 aRoot;
-      void main(){
-        float along = -position.y; vAlong = along; vTone = aTone.y;
-        float r = (.62 - pulse() * .18) * (1. - along * .35);
-        vec3 p = vec3(cos(aRoot.x) * r, -.08 - along * aRoot.y, sin(aRoot.x) * r);
-        float w = uTime * 1.1 + aTone.x * 3. + aRoot.x;
-        p.x += sin(w - along * 5.) * .26 * along; p.z += cos(w * .8 - along * 4.) * .26 * along;
-        vec3 world = float_() + p * aPlace.w;
-        vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
-        world += right * position.x * (1. - along * .7);
-        vWorld = world;
-        gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
-      }`,
-    fragmentShader: /* glsl */ `
-      varying vec3 vWorld; varying float vTone, vAlong;
-      ${color}
-      void main(){ gl_FragColor = vec4(tone(vTone) * pow(1. - vAlong, 1.2) * .5 * exp(-distance(cameraPosition, vWorld) * .05), 1.); }`,
-  }), count * threads);
-  for (const mesh of [bells, ribbons]) {
-    mesh.frustumCulled = false;
-    mesh.renderOrder = 6;
-    group.add(mesh);
-  }
-  return group;
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 6;
+  return mesh;
 }
 
 /* ---------------------------------------------------------------------------- Partículas */

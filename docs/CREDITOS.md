@@ -31,6 +31,26 @@ Autores: Ian Schneider, Susann Schuster, Gregoire Jeanneau, Eli Siváková, Clay
 
 Las habitaciones no existen: las fotos muestran interiores y mares de otros lugares.
 
+## El mar, los peces y las medusas de la escena 3D
+
+Filmados y fotografiados bajo el agua, de [Pexels](https://www.pexels.com), con su [licencia gratuita](https://www.pexels.com/license/). Los recortan y los convierten en bucles los guiones de `scripts/media/`: `mar_real.py` y `montar_mar.sh` (videos), `recortar_peces.py` y `recortar_manta.py` (fotos).
+
+| Archivo | Original | Autoría |
+| --- | --- | --- |
+| `mar` (olas) | [10820163](https://www.pexels.com/video/waves-on-sea-10820163/) | Alexander Grigorian |
+| `mar` (sol bajo el agua) | [2632737](https://www.pexels.com/video/underwater-footage-of-rising-bubbles-2632737/) | James Cheney |
+| `medusas` (moteada) | [6865614](https://www.pexels.com/video/a-swimming-jellyfish-6865614/) | Anastasiya Vragova |
+| `medusas` (ortiga de mar) | [34990277](https://www.pexels.com/video/captivating-dance-of-jellyfish-in-dark-ocean-34990277/) | Andrej Barg |
+| `medusas` (lila) | [4443825](https://www.pexels.com/video/a-jellyfish-living-in-an-aquarium-4443825/) | Milica Lazarević |
+| `medusas` (coral) | [8950635](https://www.pexels.com/video/a-jellyfish-moving-in-the-water-8950635/) | Ivan Babydov |
+| `peces` (jureles) | [8837876](https://www.pexels.com/video/video-of-a-fish-underwater-8837876/) | Los Muertos Crew |
+| `peces` (barracudas) | [34158735](https://www.pexels.com/video/school-of-barracudas-in-clear-blue-ocean-34158735/) | JUN HO LEE |
+| `peces` (cirujano) | [11733659](https://www.pexels.com/photo/eye-stripe-surgeon-fish-in-close-up-shot-11733659/) | Magda Ehlers |
+| `manta` (lomo) | [5327815](https://www.pexels.com/photo/grayscale-photo-of-manta-ray-swimming-underwater-5327815/) | Emma Li |
+| `manta` (vientre) | [27402085](https://www.pexels.com/photo/a-giant-oceanic-manta-ray-underwater-27402085/) | Mariya Klyachko |
+
+`mar` y `medusas` están en `static/video/`; `peces` y `manta`, en `static/img/`.
+
 ## Video
 
 Montaje propio (`scripts/media/montar_video.sh`) de tres clips de [Mixkit](https://mixkit.co), con su [licencia gratuita](https://mixkit.co/license/#videoFree): 4291, 4406 y 4465.
