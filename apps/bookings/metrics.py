@@ -27,9 +27,12 @@ class Summary:
 
 def summary(days: int = 30) -> Summary:
     today = timezone.localdate()
-    sold = BookedNight.objects.filter(night__gte=today, night__lt=today + timedelta(days=days))
+    taken = BookedNight.objects.filter(night__gte=today, night__lt=today + timedelta(days=days))
+    sold = taken.filter(booking__isnull=False)
     nights = sold.count()
-    available = RoomUnit.objects.active().count() * days
+    # Una habitación en reparación no se puede vender: no cuenta como noche vacía.
+    closed = taken.filter(closure__isnull=False, unit__is_active=True).count()
+    available = RoomUnit.objects.active().count() * days - closed
     # El precio neto de cada reserva se reparte por igual entre sus noches.
     revenue = Decimal(0)
     for row in (

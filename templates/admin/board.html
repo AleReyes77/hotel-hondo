@@ -1,0 +1,68 @@
+{% extends "admin/base_site.html" %}
+{% load static admin_urls %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/panel.css' %}">{% endblock %}
+{% block breadcrumbs %}
+<nav aria-label="Ruta"><ol class="breadcrumbs">
+  <li><a href="{% url 'admin:index' %}">Inicio</a></li>
+  <li><a href="{% url opts|admin_urlname:'changelist' %}">Reservas</a></li>
+  <li aria-current="page">Ocupación</li>
+</ol></nav>
+{% endblock %}
+{% block content %}
+<div class="today">
+  {% for name, bookings in lists %}
+  <section>
+    <h2>{{ name }} ({{ bookings|length }})</h2>
+    <ul>
+      {% for booking in bookings %}
+      <li><a href="{% url 'admin:bookings_booking_change' booking.pk %}">{{ booking.unit.code }}: {{ booking.guest_name }}</a></li>
+      {% empty %}
+      <li>Nadie</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</div>
+
+<nav class="board__nav" aria-label="Fechas del cuadro">
+  <a class="button" href="?desde={{ before|date:'Y-m-d' }}">Cuatro semanas antes</a>
+  <a class="button" href="?desde={{ today|date:'Y-m-d' }}">Desde hoy</a>
+  <a class="button" href="?desde={{ after|date:'Y-m-d' }}">Cuatro semanas después</a>
+  {% if perms.bookings.add_booking %}<a class="button default" href="{% url 'admin:bookings_booking_add' %}">Nueva reserva</a>{% endif %}
+  {% if perms.bookings.add_closure %}<a class="button" href="{% url 'admin:bookings_closure_add' %}">Cerrar una habitación</a>{% endif %}
+</nav>
+
+<div class="board" tabindex="0" role="region" aria-label="Cuadro de ocupación">
+  <table>
+    <caption>Del {{ board.days|first|date:"j \d\e F" }} al {{ board.days|last|date:"j \d\e F \d\e Y" }}</caption>
+    <thead>
+      <tr>
+        <th scope="col">Habitación</th>
+        {% for day in board.days %}
+        <th scope="col"{% if day == today %} class="is-today"{% endif %}><span>{{ day|date:"D" }}</span>{{ day|date:"j" }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    {% regroup board.rows by unit.room_type as types %}
+    {% for type in types %}
+    <tbody class="depth-{{ forloop.counter }}">
+      <tr class="board__type"><th scope="rowgroup" colspan="{{ board.days|length|add:1 }}">{{ type.grouper.name }}, a {{ type.grouper.depth_m }} metros</th></tr>
+      {% for row in type.list %}
+      <tr>
+        <th scope="row">{{ row.unit.code }}{% if not row.unit.is_active %} (fuera de venta){% endif %}</th>
+        {% for cell in row.cells %}
+        {% if cell.booking %}
+        <td class="is-taken" colspan="{{ cell.nights }}"><a href="{% url 'admin:bookings_booking_change' cell.booking.pk %}" title="{{ cell.booking.guest_name }}, del {{ cell.booking.check_in|date:'j/n' }} al {{ cell.booking.check_out|date:'j/n' }}">{{ cell.booking.guest_name }}</a></td>
+        {% elif cell.closure %}
+        <td class="is-closed" colspan="{{ cell.nights }}"><span title="{{ cell.closure.reason }}">Cerrada: {{ cell.closure.reason }}</span></td>
+        {% else %}
+        <td class="is-free{% if cell.is_weekend %} is-weekend{% endif %}">{% if perms.bookings.add_booking and row.unit.is_active and cell.day >= today %}<a href="{% url 'admin:bookings_booking_add' %}?entrada={{ cell.day|date:'Y-m-d' }}&amp;tipo={{ type.grouper.slug }}" tabindex="-1" aria-label="Libre el {{ cell.day|date:'j \d\e F' }}: reservar"></a>{% endif %}</td>
+        {% endif %}
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

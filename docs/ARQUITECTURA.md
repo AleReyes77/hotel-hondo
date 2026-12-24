@@ -3,7 +3,7 @@
 ```
 config/            Configuración por entorno, rutas y reglas de negocio (rules.py)
 apps/hotel/        Catálogo: habitaciones, temporadas, extras, páginas y `poblar`
-apps/bookings/     Precios, disponibilidad, reservas, correos y métricas del panel
+apps/bookings/     Precios, disponibilidad, reservas, correos y panel de recepción
 templates/         HTML. Todo el contenido se lee sin JavaScript
 frontend/src/gl/   El mar en 3D: superficie, torre, peces, medusas y fondo
 frontend/src/ui/   Calendario, formulario, menú, linterna, sonido, títulos
@@ -17,6 +17,10 @@ frontend/src/lib/  Cálculos puros y probados: profundidad, color del agua, fech
 **El precio lo decide el servidor.** El navegador solo muestra lo que responde `/api/cotizar/`; al reservar se calcula otra vez. El importe se guarda en la reserva: cambiar una tarifa no altera las anteriores.
 
 **Un doble clic no duplica.** El formulario lleva una clave única. La misma clave con la misma estancia devuelve la reserva ya hecha.
+
+**Un cambio es todo o nada.** Al cambiar una estancia se sueltan sus noches, se buscan las nuevas y se recalcula el precio en una sola transacción. Si no hay cupo, la base de datos lo deshace y la reserva queda como estaba.
+
+**Una reparación ocupa noches igual que un huésped.** Un cierre (`Closure`) escribe en la misma tabla `BookedNight`, así que la misma restricción impide venderlas. Cada noche tiene un solo dueño, reserva o cierre, y lo comprueba la base de datos.
 
 **Los correos salen después de guardar**, con las tareas de Django (`django.tasks`). Ahora se ejecutan en el momento; para enviarlos en segundo plano se cambia `TASKS` en la configuración y no hay que tocar el resto.
 
@@ -34,7 +38,10 @@ frontend/src/lib/  Cálculos puros y probados: profundidad, color del agua, fech
 
 - Política de contenido estricta (CSP) con un código distinto por visita; nada se carga de otros dominios.
 - Cada reserva se abre con un enlace imposible de adivinar, y buscarla exige código y correo.
-- Límite de intentos por visitante en reservas y búsquedas. Con varios procesos, el contador vive en la base de datos o en Redis.
+- Límite de intentos por visitante en reservas, búsquedas y entrada al panel. Con varios procesos, el contador vive en la base de datos o en Redis.
+- Permisos por grupo: la recepción no cambia precios, no ve ingresos ni crea usuarios. Cada cambio queda en el historial, sin datos del huésped.
+- Borrar los datos de un huésped conserva fechas e importes, y no se permite con la estancia pendiente.
+- La descarga para Excel neutraliza las celdas que podrían ejecutarse como fórmula.
 - En producción: HTTPS obligatorio, HSTS y cookies seguras. Falta una variable y el sitio no arranca.
 
 ## Crecer

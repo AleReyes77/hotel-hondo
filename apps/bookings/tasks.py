@@ -14,6 +14,8 @@ from apps.bookings.models import Booking
 
 def _send(booking_id: int, template: str, subject: str) -> None:
     booking = Booking.objects.select_related("room_type", "unit").get(pk=booking_id)
+    if not booking.guest_email:  # sus datos ya se borraron
+        return
     send_mail(
         subject=subject.format(code=booking.code),
         message=render_to_string(template, {"booking": booking, "site": settings.SITE_URL}),
@@ -25,6 +27,11 @@ def _send(booking_id: int, template: str, subject: str) -> None:
 @task
 def send_confirmation(booking_id: int) -> None:
     _send(booking_id, "emails/confirmation.txt", "Tu reserva en Hotel Hondo: {code}")
+
+
+@task
+def send_change(booking_id: int) -> None:
+    _send(booking_id, "emails/change.txt", "Tu reserva {code} cambió")
 
 
 @task

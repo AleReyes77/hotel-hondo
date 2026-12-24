@@ -2,16 +2,23 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from decimal import Decimal
+from io import StringIO
+from pathlib import Path
+from unittest.mock import patch
 
 import pytest
+from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.core.management import call_command
 from django.test import Client
+from django.utils import timezone
 
 from apps.bookings.models import BookedNight, Booking
 from apps.bookings.services import BookingRequest, create_booking
+from apps.hotel.management.commands.vista import SCRIPT
 from apps.hotel.models import Extra, RoomType, RoomUnit, Season
 from config import env
 
@@ -23,6 +30,10 @@ Ask = Callable[..., BookingRequest]
     [
         "",
         "bookings/booking/",
+        "bookings/booking/add/",
+        "bookings/booking/ocupacion/",
+        "bookings/closure/",
+        "bookings/closure/add/",
         "hotel/roomtype/",
         "hotel/season/",
         "hotel/extra/",
@@ -45,7 +56,6 @@ def test_bookings_are_cancelled_never_deleted(admin_client: Client, ask: Ask) ->
     page = f"/admin/bookings/booking/{booking.pk}/"
     assert admin_client.get(f"{page}change/").status_code == 200
     assert admin_client.get(f"{page}delete/").status_code == 403
-    assert admin_client.get("/admin/bookings/booking/add/").status_code == 403
     admin_client.post(
         "/admin/bookings/booking/",
         {"action": "cancel_selected", "_selected_action": [booking.pk]},
@@ -87,3 +97,21 @@ def test_environment_fails_early(monkeypatch: pytest.MonkeyPatch, tmp_path: obje
     assert env.flag("ACTIVO") is True
     monkeypatch.setenv("HOSTS", "a.com, b.com,")
     assert env.items("HOSTS") == ["a.com", "b.com"]
+
+
+def test_static_copy_has_every_page_and_no_guests(ask: Ask, tmp_path: Path) -> None:
+    """La copia para Go Live: páginas, precios y cupos, pero ningún dato personal."""
+    create_booking(ask(guest_name="Nombre Privado"))
+    out = tmp_path / "vista"
+    out.mkdir()
+    with patch("apps.hotel.management.commands.vista.copy_static"):  # son 21 MB
+        call_command("vista", destino=out, stdout=StringIO())
+    pages = {str(page.parent.relative_to(out)) for page in out.rglob("index.html")}
+    assert {".", "reservar", "mi-reserva", "habitaciones/fondo"} <= pages
+    assert all(SCRIPT in page.read_text() for page in out.rglob("index.html"))
+    text = (out / "datos.json").read_text()
+    assert "Privado" not in text
+    data = json.loads(text)
+    today = timezone.localdate()
+    assert len(data["rooms"]["fondo"]["days"]) >= settings.HOTEL.booking_window_days
+    assert today.isoformat() in {day["date"] for day in data["rooms"]["fondo"]["days"]}

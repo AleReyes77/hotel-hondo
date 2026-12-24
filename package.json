@@ -11,7 +11,8 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"frontend/tests/*.test.ts\"",
-    "start": "node scripts/iniciar.mjs"
+    "start": "node scripts/iniciar.mjs",
+    "vista": "node scripts/iniciar.mjs vista"
   },
   "dependencies": {
     "@fontsource-variable/anybody": "^5.3.1",

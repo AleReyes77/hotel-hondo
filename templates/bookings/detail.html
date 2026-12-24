@@ -24,7 +24,7 @@
       <p>Te enviamos estos datos a {{ booking.guest_email }}. Puedes cancelar gratis hasta el {{ booking.free_cancellation_until|date:"j \d\e F" }}.</p>
       <form method="post" action="{% url 'bookings:cancel' booking.token %}" data-confirm="¿Cancelar la reserva {{ booking.code }}?">{% csrf_token %}<button class="link" type="submit">Cancelar reserva</button></form>
       {% else %}
-      <p>Te enviamos estos datos a {{ booking.guest_email }}. El plazo de cancelación gratuita ya pasó: si cambian tus planes, escríbenos a reservas@hotelhondo.example.</p>
+      <p>{% if booking.guest_email %}Te enviamos estos datos a {{ booking.guest_email }}. {% endif %}El plazo de cancelación gratuita ya pasó: si cambian tus planes, escríbenos a reservas@hotelhondo.example.</p>
       {% endif %}
       {% if demo %}<p class="slate__note">Es una demostración: el hotel no existe y no se cobra nada.</p>{% endif %}
     </div>

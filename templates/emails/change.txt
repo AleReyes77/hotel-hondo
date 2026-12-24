@@ -1,0 +1,14 @@
+{% load hotel %}{% autoescape off %}Hola, {{ booking.guest_name }}:
+
+Cambiamos tu reserva {{ booking.code }}, como nos pediste. Queda así:
+
+Habitación: {{ booking.room_type.name }}, a {{ booking.room_type.depth_m }} metros
+Entrada:    {{ booking.check_in|date:"j \d\e F \d\e Y" }}, desde las 15:00
+Salida:     {{ booking.check_out|date:"j \d\e F \d\e Y" }}, hasta las 11:00
+Huéspedes:  {{ booking.guests }}
+Total:      {{ booking.total|usd }} con impuestos, a pagar al llegar
+
+Los detalles están en esta página:
+{{ site }}{{ booking.get_absolute_url }}
+
+Hotel Hondo{% endautoescape %}

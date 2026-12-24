@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
-from typing import Any
+from datetime import date, timedelta
+from typing import Any, ClassVar, cast
 
 from django import forms
 from django.conf import settings
+from django.db.models import Q
 from django.utils import timezone
 
+from apps.bookings.models import BookedNight, Booking, Closure
 from apps.bookings.services import BookingRequest
 from apps.hotel.models import Extra, RoomType
+
+MAX_CLOSED_NIGHTS = 366
 
 
 class StayForm(forms.Form):
@@ -36,6 +40,9 @@ class StayForm(forms.Form):
         Extra.objects.active(), to_field_name="slug", required=False, label="Extras"
     )
 
+    def first_day(self) -> date:
+        return timezone.localdate()
+
     def clean(self) -> dict[str, Any]:
         data = super().clean() or self.cleaned_data
         check_in, check_out = data.get("check_in"), data.get("check_out")
@@ -43,7 +50,7 @@ class StayForm(forms.Form):
         today = timezone.localdate()
         limits = settings.HOTEL
 
-        if check_in and check_in < today:
+        if check_in and check_in < self.first_day():
             self.add_error("check_in", "La entrada no puede ser una fecha pasada.")
         elif check_in and check_in > today + timedelta(days=limits.booking_window_days):
             self.add_error("check_in", "Todavía no abrimos reservas para esa fecha.")
@@ -110,3 +117,85 @@ class LookupForm(forms.Form):
 
     def clean_code(self) -> str:
         return str(self.cleaned_data["code"]).upper()
+
+
+# --- Recepción -----------------------------------------------------------------------------------
+
+
+def desk_widgets(form: forms.BaseForm) -> None:
+    """Calendario del navegador para las fechas y casillas para los extras."""
+    for name in ("check_in", "check_out", "starts_on", "ends_on"):
+        if name in form.fields:
+            form.fields[name].widget = forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})
+    extras = form.fields.get("extras")
+    if isinstance(extras, forms.ModelMultipleChoiceField):
+        extras.widget = forms.CheckboxSelectMultiple()
+        extras.widget.choices = extras.choices
+
+
+class DeskBookingForm(BookingForm):
+    """La misma reserva, anotada por la recepción: por teléfono o en el mostrador."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        desk_widgets(self)
+        self.fields["notes"].label = "Notas (opcional)"
+        # Aquí no lee el huésped, sino quien lo atiende.
+        for name, message in (
+            ("guest_name", "Escribe el nombre del huésped."),
+            ("guest_email", "Escribe el correo del huésped."),
+        ):
+            self.fields[name].error_messages["required"] = message
+
+
+class ChangeStayForm(StayForm):
+    """Cambia una estancia vendida. Quien ya está alojado conserva su día de entrada."""
+
+    def __init__(self, *args: Any, booking: Booking, **kwargs: Any) -> None:
+        self.booking = booking
+        extras = [line.extra.slug for line in booking.extras.select_related("extra")]
+        stay = {
+            "room": booking.room_type.slug,
+            "check_in": booking.check_in,
+            "check_out": booking.check_out,
+            "guests": booking.guests,
+            "extras": extras,
+        }
+        super().__init__(*args, **{**kwargs, "initial": stay})
+        # Lo que ya compró sigue siendo válido aunque hoy no esté a la venta.
+        kept = Q(is_active=True) | Q(slug__in=[booking.room_type.slug, *extras])
+        for name, model in (("room", RoomType), ("extras", Extra)):
+            field = cast("forms.ModelChoiceField[Any]", self.fields[name])
+            field.queryset = model.objects.filter(kept)
+        desk_widgets(self)
+
+    def first_day(self) -> date:
+        return min(super().first_day(), self.booking.check_in)
+
+
+class ClosureForm(forms.ModelForm):  # type: ignore[type-arg]
+    class Meta:
+        model = Closure
+        fields: ClassVar = ["unit", "starts_on", "ends_on", "reason"]
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        desk_widgets(self)
+
+    def clean(self) -> dict[str, Any]:
+        data = super().clean() or self.cleaned_data
+        unit, start, end = data.get("unit"), data.get("starts_on"), data.get("ends_on")
+        if not (unit and start and end):
+            return data
+        if end < start:
+            self.add_error("ends_on", "La última noche no puede ser anterior a la primera.")
+        elif (end - start).days >= MAX_CLOSED_NIGHTS:
+            self.add_error("ends_on", f"Un cierre dura como mucho {MAX_CLOSED_NIGHTS} noches.")
+        else:
+            taken = BookedNight.objects.filter(unit=unit, night__range=(start, end))
+            codes = sorted({code for code in taken.values_list("booking__code", flat=True) if code})
+            if codes:
+                self.add_error(None, f"Antes hay que mover estas reservas: {', '.join(codes)}.")
+            elif taken.exists():
+                self.add_error(None, "Esa habitación ya está cerrada alguno de esos días.")
+        return data

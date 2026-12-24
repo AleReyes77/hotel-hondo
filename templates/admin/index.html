@@ -1,3 +1,4 @@
 {% extends "admin/index.html" %}
-{% load hotel %}
+{% load hotel static %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/panel.css' %}">{% endblock %}
 {% block content %}{% hotel_summary %}{{ block.super }}{% endblock %}

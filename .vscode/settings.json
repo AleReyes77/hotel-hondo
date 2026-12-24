@@ -1,0 +1,5 @@
+{
+  // Go Live no ejecuta Django: abre la copia que guarda «npm run vista».
+  // Para el sitio completo, con reservas y panel, usa F5.
+  "liveServer.settings.root": "/vista"
+}

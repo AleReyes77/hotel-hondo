@@ -54,6 +54,12 @@ def json_ld(data: dict[str, Any]) -> SafeString:
     return mark_safe(f'<script type="application/ld+json">{body}</script>')  # noqa: S308
 
 
-@register.inclusion_tag("admin/_summary.html")
-def hotel_summary() -> dict[str, Any]:
-    return {"summary": metrics.summary()}
+@register.inclusion_tag("admin/_summary.html", takes_context=True)
+def hotel_summary(context: dict[str, Any]) -> dict[str, Any]:
+    """Los ingresos solo los ve quien puede cambiar tarifas; la recepción ve la ocupación."""
+    user = context["request"].user
+    return {
+        "summary": metrics.summary(),
+        "sees_bookings": user.has_perm("bookings.view_booking"),
+        "sees_money": user.has_perm("hotel.change_roomtype"),
+    }
