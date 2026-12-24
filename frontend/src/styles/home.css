@@ -6,6 +6,7 @@
 .hero__stage { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 var(--gutter) max(36px, 5vh); }
 .hero__title .wordmark { display: none; width: 100%; color: var(--navy); }
 .hero__copy { display: grid; grid-template-columns: minmax(0, 34rem) auto; align-items: end; justify-content: space-between; gap: 28px 48px; color: var(--navy); padding-right: clamp(0px, 6vw, 90px); }
+.hero__what { grid-column: 1 / -1; margin-bottom: -10px; font: 760 clamp(1.75rem, 0.9rem + 2.9vw, 3.9rem)/1 var(--display); font-stretch: 132%; letter-spacing: -0.02em; text-wrap: balance; }
 .hero__lead { font-size: clamp(1.15rem, 1rem + 0.75vw, 1.6rem); line-height: 1.35; text-wrap: pretty; }
 .hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
 /* Sin 3D, la portada es la foto fija del mismo mar: olas arriba, sol bajo el agua abajo. */
@@ -16,8 +17,18 @@
 .no-gl .hero__stage { justify-content: space-between; padding-top: 26vh; }
 @media (max-width: 800px) {
   .hero { height: 260lvh; }
-  .hero__copy { grid-template-columns: 1fr; padding-right: 34px; }
+  .hero__copy { grid-template-columns: 1fr; gap: 22px; padding-right: 34px; }
+  .hero__what { font-size: min(6.6vw, 2.4rem); font-stretch: 104%; }
 }
+/* Teléfono bajo o con las barras del navegador a la vista: el texto no debe tocar la palabra. */
+@media (max-aspect-ratio: 17/20) and (max-height: 820px) and (max-width: 800px) {
+  .hero__stage { padding-bottom: 24px; }
+  .hero__copy { gap: 16px; padding-right: 0; }
+  .hero__lead { max-width: 21rem; font-size: 0.97rem; }
+  .hero__actions { gap: 8px 20px; }
+  .hero__actions .pill { padding-inline: 20px; }
+}
+@media (max-width: 340px) { .hero__actions .link { display: none; } }
 
 /* ---------------------------------------------------------------- 2 m: entrada */
 .sink { min-height: 150lvh; padding: 34vh var(--gutter) 30vh; }
@@ -103,6 +114,7 @@
 @media (max-height: 560px) and (min-aspect-ratio: 17/20) {
   .hero__stage { padding-bottom: 18px; }
   .hero__copy { grid-template-columns: minmax(0, 1fr) auto; gap: 20px; }
+  .hero__what { font-size: 1.5rem; }
   .hero__lead { font-size: 0.95rem; }
   .room__stage { padding-block: 58px 14px; }
   .room__copy { gap: 9px; }
@@ -182,7 +194,7 @@
 
 /* ---------------------------------------------------------------- Sin JavaScript */
 @media (scripting: none) {
-  .sea, .gauge, [data-menu-open], [data-room-flip], [data-step], .eye__toggle, .eye__side, .room__index, .lamp__control { display: none; }
+  .sea, .gauge, [data-menu-open], [data-room-flip], [data-step], .eye__toggle, .eye__side, .room__index, .room__stage::before, .lamp__control { display: none; }
   .bar { position: absolute; }
   .hero, .eye { height: 100svh; }
   .hero__stage { justify-content: space-between; padding-top: 26vh; }
