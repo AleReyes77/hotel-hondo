@@ -7,6 +7,10 @@ Sin permiso previo y por escrito del titular, no está permitido copiar, modific
 publicar, sublicenciar ni vender este código, su diseño, sus textos o sus imágenes, ni usarlos,
 completos o en parte, en otros sitios o proyectos.
 
+Tampoco está permitido extraerlos de forma automatizada ni usarlos para entrenar, ajustar o evaluar
+modelos de inteligencia artificial. El titular se reserva expresamente los derechos de minería de
+textos y datos (artículo 4.3 de la Directiva (UE) 2019/790).
+
 Lo único permitido es lo que exigen los Términos de Servicio de GitHub para los repositorios
 públicos: verlo y hacer un fork dentro de GitHub.
 
@@ -18,3 +22,5 @@ Copyright (c) 2026 Alejandro Reyes – Web Systems Agency. All rights reserved.
 This code, design, text and images may not be copied, modified, distributed or reused, in whole
 or in part, without prior written permission. Viewing and forking on GitHub are allowed only as
 required by GitHub's Terms of Service.
+Automated extraction, text and data mining, and use for training, fine-tuning or evaluating
+artificial intelligence models are expressly reserved and not permitted.
