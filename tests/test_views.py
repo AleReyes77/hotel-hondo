@@ -61,6 +61,8 @@ def test_html_respects_its_own_security_policy(client: Client, catalog: None, pa
     for tag in re.findall(r"<script\b[^>]*>", html, re.IGNORECASE):
         assert "src=" in tag or "ld+json" in tag or f'nonce="{nonce[1]}"' in tag
     assert response["X-Frame-Options"] == "DENY"
+    assert "camera=()" in response["Permissions-Policy"]
+    assert response["Cross-Origin-Resource-Policy"] == "same-origin"
 
 
 @pytest.mark.parametrize("path", ["/", "/habitaciones/veril/", "/reservar/", "/creditos/"])
